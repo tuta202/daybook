@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { saveGoal, type FormState } from "@/app/actions";
-import { Field, Segmented, Select } from "@/components/controls";
+import { DatePicker, Field, Segmented, Select } from "@/components/controls";
 import { Icon } from "@/components/icons";
 import { Button, LinkButton, inputClass } from "@/components/ui";
 import { HORIZON_LABEL, PARENT_HORIZON, periodEnd, weekEnd } from "@/lib/goals";
@@ -81,8 +81,8 @@ export function GoalForm({ id, initial, candidates, today }: { id: string | null
         </div>
       </fieldset>
 
-      <Field label="Aim to finish by" hint={horizon === "week" ? "A week goal shows on Today until this date." : undefined}>
-        <input name="due_date" type="date" value={due} onChange={(e) => setDue(e.target.value)} className={inputClass} />
+      <Field custom label="Aim to finish by" hint={horizon === "week" ? "A week goal shows on Today until this date." : undefined}>
+        <DatePicker name="due_date" value={due} onChange={setDue} today={today} clearable placeholder="No date" />
       </Field>
       <div className="-mt-3 flex flex-wrap gap-1.5" aria-label="Quick dates">
         {shortcuts.map((s) => {

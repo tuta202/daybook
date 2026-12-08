@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { addTask, type FormState } from "@/app/actions";
-import { Field, Segmented, Select, ToggleRow } from "@/components/controls";
+import { DatePicker, Field, Segmented, Select, ToggleRow } from "@/components/controls";
 import { Icon } from "@/components/icons";
 import { Button, Kbd, inputClass } from "@/components/ui";
 import { PLAN_AHEAD_DAYS, addDays } from "@/lib/dates";
@@ -119,17 +119,9 @@ export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | 
             />
           </Field>
           {when === "date" ? (
-            <input
-              name="day"
-              type="date"
-              required
-              aria-label="Day"
-              min={today}
-              max={addDays(today, PLAN_AHEAD_DAYS)}
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className={cn(inputClass, "-mt-2")}
-            />
+            <div className="-mt-2">
+              <DatePicker name="day" ariaLabel="Day" value={date} onChange={setDate} today={today} min={today} max={addDays(today, PLAN_AHEAD_DAYS)} />
+            </div>
           ) : (
             <input type="hidden" name="day" value={when === "tomorrow" ? tomorrow : today} />
           )}
@@ -153,7 +145,7 @@ export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | 
             <Button type="button" variant="ghost" onClick={() => dialog.current?.close()}>
               Cancel
             </Button>
-            <Button type="submit" disabled={pending} className="min-w-24">
+            <Button type="submit" disabled={pending || (when === "date" && !date)} className="min-w-24">
               {pending ? "Adding…" : "Add task"}
             </Button>
           </div>

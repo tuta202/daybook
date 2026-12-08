@@ -185,19 +185,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, [data-field]:
   box-shadow: 0 0 0 4px var(--accent-ring);
 }
 
-/* Native date field: same face as the others, a calendar glyph that follows the theme. */
-input[type="date"] { min-width: 0; }
-input[type="date"]::-webkit-calendar-picker-indicator {
-  cursor: pointer;
-  opacity: 0.55;
-  border-radius: 6px;
-  padding: 4px;
-  margin-right: -4px;
-}
-input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; background: var(--accent-soft); }
-@media (prefers-color-scheme: dark) {
-  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.85); }
-}
 input[type="number"].no-spin::-webkit-inner-spin-button,
 input[type="number"].no-spin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 input[type="number"].no-spin { appearance: textfield; }
