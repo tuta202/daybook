@@ -64,7 +64,7 @@ export function TaskRow({ task, goal, canPin, carried }: { task: Task; goal?: { 
 
       {carried && (
         <form action={moveToToday.bind(null, task.id)}>
-          <button type="submit" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent/15 active:scale-95 lg:min-h-9">
+          <button type="submit" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent/10 active:scale-95 lg:min-h-9">
             <Icon name="arrowUp" size={14} strokeWidth={2.2} />
             Move to today
           </button>

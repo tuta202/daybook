@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { addTask, type FormState } from "@/app/actions";
 import { DatePicker, Field, Segmented, Select, ToggleRow } from "@/components/controls";
@@ -31,6 +32,8 @@ export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | 
   const [when, setWhen] = useState<When>("today");
   const [date, setDate] = useState("");
   const tomorrow = addDays(today, 1);
+  // The round "+" floats over the three main screens; on a form it would sit on top of the form itself.
+  const showFab = ["/today", "/goals", "/review"].includes(usePathname());
 
   useEffect(() => {
     const open = (focus: boolean, start: When = "today") => {
@@ -73,14 +76,16 @@ export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | 
   return (
     <>
       {/* The sidebar has its own button on a desktop. */}
-      <button
-        type="button"
-        onClick={() => openQuickAdd()}
-        aria-label="Add a task"
-        className="fixed bottom-[calc(6.25rem+env(safe-area-inset-bottom))] right-4 z-20 flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-button transition-[transform,background-color] hover:bg-accent-hover active:scale-90 lg:hidden"
-      >
-        <Icon name="plus" size={26} strokeWidth={2.4} />
-      </button>
+      {showFab && (
+        <button
+          type="button"
+          onClick={() => openQuickAdd()}
+          aria-label="Add a task"
+          className="fixed bottom-[calc(6.25rem+env(safe-area-inset-bottom))] right-4 z-20 flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-button transition-[transform,background-color] hover:bg-accent-hover active:scale-90 lg:hidden"
+        >
+          <Icon name="plus" size={26} strokeWidth={2.4} />
+        </button>
+      )}
 
       <dialog
         ref={dialog}
@@ -89,7 +94,7 @@ export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | 
           // A click on the backdrop lands on the dialog itself; the padding lives on the inner box so it never counts.
           if (e.target === dialog.current) dialog.current?.close();
         }}
-        className="sheet m-0 mt-auto w-full max-w-none overflow-visible rounded-t-[1.75rem] border-0 bg-card p-0 shadow-pop sm:m-auto sm:max-w-[28rem] sm:rounded-[1.75rem]"
+        className="sheet m-0 mt-auto w-full max-w-none overflow-visible [@media(max-height:640px)]:overflow-y-auto rounded-t-[1.75rem] border-0 bg-card p-0 shadow-pop sm:m-auto sm:max-w-[28rem] sm:rounded-[1.75rem]"
       >
         <form ref={formRef} onSubmit={submit} className="space-y-5 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
           <div className="mx-auto -mt-1 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />

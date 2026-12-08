@@ -50,11 +50,10 @@ function WeekStrip({ day, weekTasks }: { day: string; weekTasks: TodayData["week
             className={cn(
               "flex flex-col items-center gap-1 rounded-2xl px-1 py-2.5 transition-colors sm:py-3",
               isToday ? "bg-accent text-on-accent shadow-button" : "bg-card shadow-card",
-              future && "opacity-60",
             )}
           >
-            <span className={cn("text-[0.6875rem] font-semibold uppercase tracking-wide", isToday ? "text-on-accent/80" : "text-faint")}>{weekdayShort(d)}</span>
-            <span className="text-lg font-semibold leading-none tabular-nums sm:text-xl">{Number(d.slice(8))}</span>
+            <span className={cn("text-[0.6875rem] font-semibold uppercase tracking-wide", isToday ? "text-on-accent/90" : "text-faint")}>{weekdayShort(d)}</span>
+            <span className={cn("text-lg font-semibold leading-none tabular-nums sm:text-xl", future && "text-muted")}>{Number(d.slice(8))}</span>
             <span className="mt-0.5 flex h-4 items-center justify-center" aria-label={mine.length ? `${done} of ${mine.length} done` : "No tasks"}>
               {mine.length === 0 ? (
                 <span className={cn("size-1 rounded-full", isToday ? "bg-on-accent/40" : "bg-ink/15")} />
@@ -259,7 +258,7 @@ export function TodayView({ data }: { data: TodayData }) {
                     <li key={g.id}>
                       <div className="flex items-start gap-2">
                         <div className="min-w-0 flex-1 pt-1">
-                          <Link href={`/goals/${g.id}`} className="break-words text-[0.9375rem] font-semibold leading-snug transition-colors hover:text-accent">
+                          <Link href={`/goals/${g.id}`} className="-my-1 inline-block break-words py-1 text-[0.9375rem] font-semibold leading-snug transition-colors hover:text-accent">
                             {g.title}
                           </Link>
                           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint">
@@ -308,7 +307,7 @@ export function TodayView({ data }: { data: TodayData }) {
                 {serves.map((g) => (
                   <li key={g.id}>
                     <div className="mb-1.5 flex items-center justify-between gap-2 text-sm">
-                      <Link href={`/goals/${g.id}`} className="flex min-w-0 items-center gap-2 font-medium transition-colors hover:text-accent">
+                      <Link href={`/goals/${g.id}`} className="-my-2 flex min-w-0 items-center gap-2 py-2 font-medium transition-colors hover:text-accent">
                         <span className={cn("size-2 shrink-0 rounded-full", HORIZON_STYLE[g.horizon].dot)} />
                         <span className="truncate">{g.title}</span>
                       </Link>

@@ -10,7 +10,7 @@ type Variant = ButtonVariant;
 const BUTTON: Record<Variant, string> = {
   primary: "bg-accent text-on-accent shadow-button hover:bg-accent-hover hover:shadow-lift",
   secondary: "bg-card text-ink shadow-card hover:bg-sunken hover:shadow-lift",
-  soft: "bg-accent-soft text-accent hover:bg-accent/15",
+  soft: "bg-accent-soft text-accent hover:bg-accent/10",
   ghost: "text-muted hover:bg-ink/5 hover:text-ink",
   danger: "bg-card text-danger shadow-card hover:bg-danger-soft",
 };
@@ -37,7 +37,7 @@ export const iconButtonClass =
 
 /** Small pill action next to a row ("+1", "Done"). */
 export const pillButtonClass =
-  "inline-flex min-h-11 items-center justify-center gap-1 rounded-full bg-sunken px-3.5 text-xs font-semibold text-muted shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors hover:bg-accent-soft hover:text-accent active:scale-95 lg:min-h-8";
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full bg-sunken px-3.5 text-xs font-semibold text-muted shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors hover:bg-accent-soft hover:text-accent active:scale-95 lg:min-h-8";
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return <section className={cn("rounded-3xl bg-card p-4 shadow-card sm:p-6", className)}>{children}</section>;

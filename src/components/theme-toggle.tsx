@@ -78,7 +78,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         <label
           key={o.value}
           title={o.label}
-          className="flex min-h-9 cursor-pointer items-center justify-center rounded-lg text-faint transition-[background-color,box-shadow,color] duration-150 hover:text-ink has-checked:bg-card has-checked:text-accent has-checked:shadow-card has-focus-visible:ring-2 has-focus-visible:ring-accent"
+          className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg text-faint transition-[background-color,box-shadow,color] duration-150 hover:text-ink lg:min-h-9 has-checked:bg-card has-checked:text-accent has-checked:shadow-card has-focus-visible:ring-2 has-focus-visible:ring-accent"
         >
           <input type="radio" name={group} value={o.value} checked={theme === o.value} onChange={() => choose(o.value)} className="sr-only" />
           <Icon name={o.icon} size={17} />

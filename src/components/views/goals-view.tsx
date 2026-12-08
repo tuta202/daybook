@@ -82,7 +82,7 @@ function DayPips({ days }: { days: number[] }) {
   return (
     <span className="flex gap-1" aria-hidden>
       {WEEKDAY_NAMES.map((n, i) => (
-        <span key={n} className={cn("flex size-5 items-center justify-center rounded-md text-[0.625rem] font-bold", days.includes(i + 1) ? "bg-moss-soft text-moss" : "bg-ink/[0.05] text-faint/70")}>
+        <span key={n} className={cn("flex size-5 items-center justify-center rounded-md text-[0.625rem] font-bold", days.includes(i + 1) ? "bg-moss-soft text-moss" : "bg-ink/[0.05] text-faint")}>
           {n[0]}
         </span>
       ))}

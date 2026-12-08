@@ -267,7 +267,7 @@ export function Segmented<T extends string>({
           className="flex min-h-11 cursor-pointer select-none items-center justify-center gap-1.5 rounded-xl px-1 text-sm font-medium text-muted transition-[background-color,box-shadow,color] duration-150 hover:text-ink has-checked:bg-card has-checked:font-semibold has-checked:text-ink has-checked:shadow-card has-focus-visible:ring-2 has-focus-visible:ring-accent lg:min-h-10"
         >
           <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />
-          {o.tone && <span className={cn("size-1.5 rounded-full", HORIZON_STYLE[o.tone].dot)} />}
+          {o.tone && <span className={cn("size-1.5 shrink-0 rounded-full max-[359px]:hidden", HORIZON_STYLE[o.tone].dot)} />}
           {o.label}
         </label>
       ))}
@@ -512,7 +512,7 @@ export function DatePicker({
                   className={cn(
                     "mx-auto flex size-10 items-center justify-center rounded-full text-sm tabular-nums transition-colors active:scale-90",
                     selected ? "bg-accent font-bold text-on-accent shadow-button" : "hover:bg-accent-soft",
-                    !selected && (inMonth ? "text-ink" : "text-faint/70"),
+                    !selected && (inMonth ? "text-ink" : "text-faint"),
                     d === today && !selected && "font-bold text-accent shadow-[inset_0_0_0_1.5px_var(--accent)]",
                     off && "pointer-events-none opacity-30",
                   )}

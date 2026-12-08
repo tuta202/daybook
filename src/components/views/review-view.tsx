@@ -105,7 +105,7 @@ export function ReviewView({ data }: { data: ReviewData }) {
         <Stat label="Habits" value={habitWanted ? percent(habitDone / habitWanted) : "–"} sub={habitWanted ? `${habitDone} of ${habitWanted} times` : "No habits"} />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
         <Card className="lg:col-span-2">
           <CardHeader
             title="Day by day"
@@ -198,7 +198,7 @@ export function ReviewView({ data }: { data: ReviewData }) {
               {weekGoals.map((g) => (
                 <li key={g.id}>
                   <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
-                    <Link href={`/goals/${g.id}`} className="min-w-0 break-words font-medium transition-colors hover:text-accent">
+                    <Link href={`/goals/${g.id}`} className="-my-2 min-w-0 break-words py-2 font-medium transition-colors hover:text-accent">
                       {g.title}
                     </Link>
                     <span className="flex shrink-0 items-center gap-2">
@@ -251,7 +251,7 @@ export function ReviewView({ data }: { data: ReviewData }) {
                 .map((g) => (
                   <li key={g.id}>
                     <div className="mb-1.5 flex items-center justify-between gap-2 text-sm">
-                      <Link href={`/goals/${g.id}`} className="flex min-w-0 items-center gap-2 font-medium transition-colors hover:text-accent">
+                      <Link href={`/goals/${g.id}`} className="-my-2 flex min-w-0 items-center gap-2 py-2 font-medium transition-colors hover:text-accent">
                         <span className={cn("size-2 shrink-0 rounded-full", HORIZON_STYLE[g.horizon].dot)} />
                         <span className="truncate">{g.title}</span>
                       </Link>
