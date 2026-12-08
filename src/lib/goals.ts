@@ -1,4 +1,4 @@
-import { addDays, weekStart } from "./dates";
+import { addDays, toIso, weekStart } from "./dates";
 import type { Goal, Horizon } from "./types";
 
 export const HORIZON_LABEL: Record<Horizon, string> = { year: "Year", quarter: "Quarter", month: "Month", week: "Week" };
@@ -10,6 +10,13 @@ export const HORIZON_ORDER: Record<Horizon, number> = { year: 0, quarter: 1, mon
 
 /** Sunday of the week that contains `day`: where a week goal ends unless you choose otherwise. */
 export const weekEnd = (day: string) => addDays(weekStart(day), 6);
+
+/** Last day of the month, quarter or year that contains `day`. */
+export function periodEnd(day: string, unit: "month" | "quarter" | "year"): string {
+  const [y, m] = day.split("-").map(Number);
+  const lastMonth = unit === "month" ? m : unit === "quarter" ? Math.ceil(m / 3) * 3 : 12;
+  return toIso(new Date(Date.UTC(y, lastMonth, 0))); // day 0 of the next month is the last day of this one
+}
 
 /**
  * The week goals to look at in the week of `day`: active ones that end this week or earlier (an unfinished one from last week stays

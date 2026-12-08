@@ -3,60 +3,108 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { Icon, Logo, type IconName } from "@/components/icons";
+import { openQuickAdd } from "@/components/quick-add";
+import { Kbd } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
-const NAV = [
-  { href: "/today", label: "Today", icon: "M12 3v2m0 14v2M5.6 5.6 7 7m10 10 1.4 1.4M3 12h2m14 0h2M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" },
-  { href: "/goals", label: "Goals", icon: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-3a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" },
-  { href: "/review", label: "Review", icon: "M4 19V5m0 14h16M8 15v-4m4 4V8m4 7v-6" },
-] as const;
+const NAV: { href: string; label: string; icon: IconName }[] = [
+  { href: "/today", label: "Today", icon: "sun" },
+  { href: "/goals", label: "Goals", icon: "target" },
+  { href: "/review", label: "Review", icon: "chart" },
+];
 
-function Icon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={d} />
-    </svg>
-  );
-}
-
-/** Narrow paper rail on a desktop, tab bar along the bottom on a phone. Same three places in both. */
+/**
+ * A sidebar on a desktop (brand, three places, "add task", the person), a floating glass tab bar along the bottom of a phone.
+ * Same three places in both.
+ */
 export function Shell({ email, quickAdd, children }: { email: string; quickAdd: ReactNode; children: ReactNode }) {
   const pathname = usePathname();
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const initial = (email.trim()[0] ?? "?").toUpperCase();
+
   return (
-    <div className="min-h-screen lg:pl-24">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2">
+    <div className="min-h-screen lg:pl-64">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-xl focus:bg-card focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:shadow-pop">
         Skip to content
       </a>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:inset-y-0 lg:right-auto lg:w-24 lg:border-r lg:border-t-0 lg:pb-0">
-        <div className="mx-auto flex max-w-md justify-around lg:max-w-none lg:flex-col lg:items-center lg:gap-1 lg:pt-6">
-          <p className="hidden font-serif text-lg font-semibold lg:mb-4 lg:block">Daybook</p>
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              aria-current={active(n.href) ? "page" : undefined}
-              className={cn(
-                "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-3 text-xs font-medium lg:min-h-0 lg:w-20 lg:flex-none lg:rounded-xl lg:py-3",
-                active(n.href) ? "text-accent lg:bg-accent-soft" : "text-muted hover:text-ink lg:hover:bg-accent-soft/60",
-              )}
-            >
-              <Icon d={n.icon} />
-              {n.label}
-            </Link>
-          ))}
-          <div className="hidden lg:mt-auto lg:mb-5 lg:flex lg:flex-col lg:items-center lg:gap-2">
-            <form action="/auth/signout" method="post">
-              <button type="submit" aria-label="Sign out" title={`Sign out ${email}`} className="min-h-9 rounded-lg px-2 text-xs text-faint hover:text-ink">
-                Sign out
-              </button>
-            </form>
-          </div>
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-paper/70 px-4 py-6 backdrop-blur-xl lg:flex">
+        <Link href="/today" className="mb-8 flex items-center gap-3 rounded-xl px-2 py-1">
+          <Logo size={34} />
+          <span className="font-serif text-[1.375rem] font-semibold tracking-tight">Daybook</span>
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => openQuickAdd()}
+          className="mb-6 flex min-h-11 items-center gap-2.5 rounded-xl bg-accent px-3.5 text-sm font-semibold text-on-accent shadow-button transition-[background-color,box-shadow,transform] hover:bg-accent-hover hover:shadow-lift active:scale-[0.98]"
+        >
+          <Icon name="plus" size={18} strokeWidth={2.4} />
+          Add task
+          <Kbd className="ml-auto bg-white/20 text-on-accent shadow-none">N</Kbd>
+        </button>
+
+        <nav aria-label="Main" className="flex flex-col gap-1">
+          {NAV.map((n) => {
+            const on = active(n.href);
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={on ? "page" : undefined}
+                className={cn(
+                  "group flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.9375rem] font-medium transition-[background-color,box-shadow,color]",
+                  on ? "bg-card text-ink shadow-card" : "text-muted hover:bg-ink/5 hover:text-ink",
+                )}
+              >
+                <Icon name={n.icon} size={20} className={cn("transition-colors", on ? "text-accent" : "text-faint group-hover:text-ink")} />
+                {n.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="mt-auto flex items-center gap-3 rounded-2xl p-2">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent" aria-hidden>
+            {initial}
+          </span>
+          <p className="min-w-0 flex-1 truncate text-sm text-muted" title={email}>
+            {email}
+          </p>
+          <form action="/auth/signout" method="post">
+            <button type="submit" aria-label="Sign out" title="Sign out" className="flex size-9 items-center justify-center rounded-lg text-faint transition-colors hover:bg-ink/5 hover:text-ink">
+              <Icon name="logout" size={18} />
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      {/* Phone tab bar */}
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 rounded-3xl bg-card/85 p-1.5 shadow-pop backdrop-blur-xl lg:hidden"
+      >
+        <div className="mx-auto flex max-w-sm">
+          {NAV.map((n) => {
+            const on = active(n.href);
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={on ? "page" : undefined}
+                className={cn("flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[0.6875rem] font-semibold transition-colors", on ? "bg-accent-soft text-accent" : "text-muted active:bg-ink/5")}
+              >
+                <Icon name={n.icon} size={22} strokeWidth={on ? 2.1 : 1.8} />
+                {n.label}
+              </Link>
+            );
+          })}
         </div>
       </nav>
 
-      <main id="main" className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-6 lg:pb-12 lg:pt-10">
+      <main id="main" className="mx-auto w-full max-w-[68rem] px-4 pb-36 pt-6 sm:px-8 lg:pb-16 lg:pt-12">
         {children}
       </main>
       {quickAdd}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHILD_HORIZON, PARENT_HORIZON, goalProgress, goalsForWeek, weekEnd, weekGoalsOf } from "@/lib/goals";
+import { CHILD_HORIZON, PARENT_HORIZON, goalProgress, goalsForWeek, periodEnd, weekEnd, weekGoalsOf } from "@/lib/goals";
 import { HORIZONS } from "@/lib/types";
 import { describeCadence, habitsFor, weekScore } from "@/lib/habits";
 import type { Goal, Habit } from "@/lib/types";
@@ -94,5 +94,16 @@ describe("week goals", () => {
   it("rolls week goals up into their month", () => {
     const p = goalProgress([goal({ id: "m" }), wk("w1", "2026-12-06", { parent_id: "m", status: "done" }), wk("w2", "2026-12-13", { parent_id: "m" })]);
     expect(p.get("m")).toBe(0.5);
+  });
+});
+
+describe("periodEnd", () => {
+  it("finds the last day of the month, quarter and year", () => {
+    expect(periodEnd("2026-12-08", "month")).toBe("2026-12-31");
+    expect(periodEnd("2026-02-10", "month")).toBe("2026-02-28");
+    expect(periodEnd("2028-02-10", "month")).toBe("2028-02-29");
+    expect(periodEnd("2026-05-01", "quarter")).toBe("2026-06-30");
+    expect(periodEnd("2026-07-31", "quarter")).toBe("2026-09-30");
+    expect(periodEnd("2026-03-15", "year")).toBe("2026-12-31");
   });
 });

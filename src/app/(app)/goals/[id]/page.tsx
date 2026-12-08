@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { z } from "zod";
 import { deleteGoal, setGoalStatus } from "@/app/actions";
 import { GoalForm } from "@/components/goal-form";
-import { Button, Card, LinkButton, PageTitle } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { Button, Card, HorizonChip, LinkButton, PageTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { CHILD_HORIZON, weekEnd } from "@/lib/goals";
+import { CHILD_HORIZON, HORIZON_LABEL } from "@/lib/goals";
 import { today } from "@/lib/tz";
 import { GOAL_COLUMNS, type Goal } from "@/lib/types";
-import { z } from "zod";
 
 export const metadata: Metadata = { title: "Edit goal" };
 
@@ -24,36 +25,72 @@ export default async function GoalPage({ params }: PageProps<"/goals/[id]">) {
   const g = goal as Goal;
 
   return (
-    <div className="mx-auto max-w-xl space-y-5">
-      <PageTitle title="Edit goal" kicker={g.status === "active" ? "Goals" : g.status === "done" ? "Finished" : "Set aside"}>
-        {CHILD_HORIZON[g.horizon] && <LinkButton href={`/goals/new?parent=${g.id}`}>Add a sub-goal</LinkButton>}
+    <div className="mx-auto max-w-xl animate-rise space-y-5">
+      <PageTitle
+        title="Edit goal"
+        back={{ href: "/goals", label: "Goals" }}
+        kicker={
+          <span className="inline-flex items-center gap-2">
+            <HorizonChip horizon={g.horizon} label={HORIZON_LABEL[g.horizon]} />
+            {g.status !== "active" && <span>{g.status === "done" ? "Finished" : "Set aside"}</span>}
+          </span>
+        }
+      >
+        {CHILD_HORIZON[g.horizon] && (
+          <LinkButton href={`/goals/new?parent=${g.id}`}>
+            <Icon name="plus" size={18} strokeWidth={2.4} />
+            Add a sub-goal
+          </LinkButton>
+        )}
       </PageTitle>
+
       <Card>
-        <GoalForm id={g.id} candidates={(all ?? []) as Goal[]} initial={g} weekEnd={weekEnd(day)} />
+        <GoalForm id={g.id} candidates={(all ?? []) as Goal[]} initial={g} today={day} />
       </Card>
-      <Card className="flex flex-wrap items-center justify-between gap-3">
+
+      <Card className="space-y-4">
+        <div>
+          <h2 className="text-lg">Status</h2>
+          <p className="mt-0.5 text-sm text-muted">Finish it, set it aside for later, or open it again.</p>
+        </div>
         <div className="flex flex-wrap gap-2">
           {g.status !== "done" && (
             <form action={setGoalStatus.bind(null, g.id, "done")}>
-              <Button type="submit" variant="secondary">Mark as done</Button>
+              <Button type="submit" variant="soft">
+                <Icon name="check" size={18} strokeWidth={2.4} />
+                Mark as done
+              </Button>
             </form>
           )}
           {g.status === "active" && (
             <form action={setGoalStatus.bind(null, g.id, "dropped")}>
-              <Button type="submit" variant="ghost">Set aside</Button>
+              <Button type="submit" variant="secondary">
+                Set aside
+              </Button>
             </form>
           )}
           {g.status !== "active" && (
             <form action={setGoalStatus.bind(null, g.id, "active")}>
-              <Button type="submit" variant="secondary">Reopen</Button>
+              <Button type="submit" variant="secondary">
+                Reopen
+              </Button>
             </form>
           )}
         </div>
+      </Card>
+
+      <Card className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg">Delete this goal</h2>
+          <p className="mt-0.5 text-sm text-muted">Its sub-goals, tasks and habits are kept; they simply lose the link.</p>
+        </div>
         <form action={deleteGoal.bind(null, g.id)}>
-          <Button type="submit" variant="danger">Delete</Button>
+          <Button type="submit" variant="danger">
+            <Icon name="trash" size={17} />
+            Delete
+          </Button>
         </form>
       </Card>
-      <p className="text-xs text-faint">Deleting a goal keeps its sub-goals, tasks and habits; they simply lose the link.</p>
     </div>
   );
 }

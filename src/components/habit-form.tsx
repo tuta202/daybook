@@ -2,8 +2,11 @@
 
 import { useActionState, useState } from "react";
 import { saveHabit, type FormState } from "@/app/actions";
-import { Button, Field, LinkButton, inputClass } from "@/components/ui";
+import { Field, Select, Stepper } from "@/components/controls";
+import { Icon } from "@/components/icons";
+import { Button, LinkButton, inputClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { HORIZON_LABEL } from "@/lib/goals";
 import { WEEKDAY_NAMES } from "@/lib/habits";
 import type { Goal } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
@@ -26,56 +29,68 @@ export function HabitForm({ id, initial, goals }: { id: string | null; initial: 
   const effective = Math.min(perWeek, Math.max(days.length, 1));
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <Field label="Habit">
-        <input name="title" required maxLength={200} defaultValue={initial.title} className={inputClass} placeholder="Walk for 30 minutes" />
-      </Field>
-      <Field label="Which goal does it serve? (optional)">
-        <select name="goal_id" defaultValue={initial.goal_id ?? ""} className={inputClass}>
-          <option value="">No goal</option>
-          {goals.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.title} ({g.horizon})
-            </option>
-          ))}
-        </select>
+    <form onSubmit={submit} className="space-y-6">
+      <Field label="What will you do?">
+        <input name="title" required maxLength={200} autoFocus={id === null} defaultValue={initial.title} className={cn(inputClass, "min-h-14 text-lg lg:min-h-14 lg:text-lg")} placeholder="Walk for 30 minutes" />
       </Field>
 
-      <fieldset>
-        <legend className="mb-1 text-sm font-medium">How often?</legend>
-        <div className="mb-3 flex flex-wrap gap-2">
-          {PRESETS.map((p) => {
-            const on = perWeek === p.per_week && days.length === p.days.length && p.days.every((d) => days.includes(d));
-            return (
-              <button
-                key={p.label}
-                type="button"
-                aria-pressed={on}
-                onClick={() => {
-                  setPerWeek(p.per_week);
-                  setDays([...p.days]);
-                }}
-                className={cn("min-h-11 rounded-lg border px-3 text-sm lg:min-h-9", on ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-muted hover:bg-accent-soft/60")}
-              >
-                {p.label}
-              </button>
-            );
-          })}
+      <Field custom label="Which goal does it serve?" hint="Optional. Habits that point at a goal are easier to keep.">
+        <Select
+          name="goal_id"
+          defaultValue={initial.goal_id ?? ""}
+          options={[{ value: "", label: "No goal" }, ...goals.map((g) => ({ value: g.id, label: g.title, meta: HORIZON_LABEL[g.horizon], tone: g.horizon }))]}
+        />
+      </Field>
+
+      <fieldset className="space-y-4 rounded-2xl bg-sunken p-4 shadow-[inset_0_0_0_1px_var(--line)]">
+        <legend className="sr-only">How often</legend>
+        <div>
+          <p className="mb-2 text-sm font-semibold">How often?</p>
+          <div className="flex flex-wrap gap-1.5">
+            {PRESETS.map((p) => {
+              const on = perWeek === p.per_week && days.length === p.days.length && p.days.every((d) => days.includes(d));
+              return (
+                <button
+                  key={p.label}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setPerWeek(p.per_week);
+                    setDays([...p.days]);
+                  }}
+                  className={cn(
+                    "inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-[background-color,color,box-shadow] active:scale-95",
+                    on ? "bg-accent text-on-accent shadow-button" : "bg-card text-muted shadow-card hover:text-ink",
+                  )}
+                >
+                  {on && <Icon name="check" size={14} strokeWidth={2.6} />}
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
-          <Field label="Times a week">
-            <input name="per_week" type="number" min={1} max={7} value={perWeek} onChange={(e) => setPerWeek(Number(e.target.value) || 1)} className={inputClass} />
+
+        <div className="grid gap-4 sm:grid-cols-[11rem_1fr]">
+          <Field custom label="Times a week">
+            <Stepper name="per_week" value={perWeek} onChange={setPerWeek} min={1} max={7} unit="×" />
           </Field>
           <div>
-            <span className="mb-1 block text-sm font-medium">On these days</span>
-            <div className="flex flex-wrap gap-1.5">
+            <span className="mb-1.5 block text-sm font-semibold">On these days</span>
+            <div className="grid grid-cols-7 gap-1.5">
               {WEEKDAY_NAMES.map((n, i) => {
                 const d = i + 1;
                 const on = days.includes(d);
                 return (
                   <label key={n} className="cursor-pointer">
                     <input type="checkbox" name="days" value={d} checked={on} onChange={() => toggleDay(d)} className="peer sr-only" />
-                    <span className={cn("inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-2 text-sm lg:min-h-9 lg:min-w-10", on ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-muted", "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent")}>
+                    <span
+                      className={cn(
+                        "flex min-h-12 items-center justify-center rounded-xl text-[0.8125rem] font-semibold transition-[background-color,color,box-shadow,transform] active:scale-90 lg:min-h-11",
+                        on ? "bg-accent-soft text-accent shadow-[inset_0_0_0_2px_var(--accent)]" : "bg-card text-muted shadow-card hover:text-ink",
+                        "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent",
+                      )}
+                    >
                       {n}
                     </span>
                   </label>
@@ -84,21 +99,21 @@ export function HabitForm({ id, initial, goals }: { id: string | null; initial: 
             </div>
           </div>
         </div>
-        <p className="mt-2 text-xs text-faint">
+        <p className={cn("text-sm", days.length === 0 ? "font-medium text-danger" : "text-muted")}>
           {days.length === 0 ? "Pick at least one day." : `Aim for ${effective} ${effective === 1 ? "time" : "times"} a week, on any of the days you picked.`}
         </p>
       </fieldset>
 
       {state?.error && (
-        <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+        <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
           {state.error}
         </p>
       )}
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 border-t border-line pt-5">
         <LinkButton href="/goals" variant="ghost">
           Cancel
         </LinkButton>
-        <Button type="submit" disabled={pending || days.length === 0}>
+        <Button type="submit" disabled={pending || days.length === 0} className="min-w-28">
           {pending ? "Saving…" : "Save habit"}
         </Button>
       </div>

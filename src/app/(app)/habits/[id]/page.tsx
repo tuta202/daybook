@@ -20,15 +20,20 @@ export default async function EditHabitPage({ params }: PageProps<"/habits/[id]"
   if (!habit) notFound();
   const h = habit as Habit;
   return (
-    <div className="mx-auto max-w-xl space-y-5">
-      <PageTitle title="Edit habit" kicker="Habits" />
+    <div className="mx-auto max-w-xl animate-rise space-y-5">
+      <PageTitle title="Edit habit" back={{ href: "/goals", label: "Goals" }} />
       <Card>
         <HabitForm id={h.id} goals={(goals ?? []) as Goal[]} initial={{ title: h.title, goal_id: h.goal_id, per_week: h.per_week, days: h.days }} />
       </Card>
-      <Card className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted">Stopping a habit hides it but keeps what you logged.</p>
+      <Card className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg">Stop this habit</h2>
+          <p className="mt-0.5 text-sm text-muted">It is hidden from your days, and what you logged is kept.</p>
+        </div>
         <form action={archiveHabit.bind(null, h.id)}>
-          <Button type="submit" variant="danger">Stop this habit</Button>
+          <Button type="submit" variant="danger">
+            Stop this habit
+          </Button>
         </form>
       </Card>
     </div>

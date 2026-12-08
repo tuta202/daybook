@@ -22,13 +22,13 @@ export default async function NewGoalPage({ searchParams }: PageProps<"/goals/ne
   const thisWeekEnd = weekEnd(day);
 
   return (
-    <div className="mx-auto max-w-xl">
-      <PageTitle title={parent ? "New sub-goal" : "New goal"} kicker={parent ? `Under: ${parent.title}` : "Goals"} />
+    <div className="mx-auto max-w-xl animate-rise">
+      <PageTitle title={parent ? "New sub-goal" : "New goal"} kicker={parent ? `Under: ${parent.title}` : undefined} back={{ href: "/goals", label: "Goals" }} />
       <Card>
         <GoalForm
           id={null}
           candidates={goals}
-          weekEnd={thisWeekEnd}
+          today={day}
           initial={{
             title: "",
             horizon,

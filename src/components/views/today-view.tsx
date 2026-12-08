@@ -1,0 +1,278 @@
+import Link from "next/link";
+import { bumpGoal, setGoalStatus } from "@/app/actions";
+import { AddTaskButton, EmptySlot } from "@/components/empty-slot";
+import { HabitRow } from "@/components/habit-row";
+import { Icon } from "@/components/icons";
+import { TaskRow } from "@/components/task-row";
+import { Card, CardHeader, Chip, EmptyState, HORIZON_STYLE, Kbd, ProgressBar, ProgressRing, iconButtonClass, pillButtonClass } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import { longDay, shortDay, weekDays, weekStart, weekdayShort } from "@/lib/dates";
+import { goalProgress, goalsForWeek, percent } from "@/lib/goals";
+import { habitsFor } from "@/lib/habits";
+import type { Goal, Habit, HabitLog, Task } from "@/lib/types";
+
+export const FOCUS_SLOTS = 3;
+
+export type TodayData = {
+  day: string;
+  /** Hour of the day (0–23) where the person is: picks the greeting. */
+  hour: number;
+  tasks: Task[];
+  behind: Task[];
+  goals: Goal[];
+  habits: Habit[];
+  /** Habit logs of this week. */
+  logs: HabitLog[];
+  /** Tasks of this week (day and whether it is done): the week strip. */
+  weekTasks: Pick<Task, "day" | "done_at">[];
+};
+
+const greeting = (hour: number) => (hour < 5 ? "Still up?" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
+
+/** Seven small tiles for the week: today stands out, every other day shows how much of it got done. */
+function WeekStrip({ day, weekTasks }: { day: string; weekTasks: TodayData["weekTasks"] }) {
+  const days = weekDays(day);
+  return (
+    <ol aria-label="This week" className="mb-6 grid grid-cols-7 gap-1.5 sm:gap-2.5">
+      {days.map((d) => {
+        const mine = weekTasks.filter((t) => t.day === d);
+        const done = mine.filter((t) => t.done_at).length;
+        const isToday = d === day;
+        const future = d > day;
+        const complete = mine.length > 0 && done === mine.length;
+        return (
+          <li
+            key={d}
+            aria-current={isToday ? "date" : undefined}
+            className={cn(
+              "flex flex-col items-center gap-1 rounded-2xl px-1 py-2.5 transition-colors sm:py-3",
+              isToday ? "bg-accent text-on-accent shadow-button" : "bg-card shadow-card",
+              future && "opacity-60",
+            )}
+          >
+            <span className={cn("text-[0.6875rem] font-semibold uppercase tracking-wide", isToday ? "text-on-accent/80" : "text-faint")}>{weekdayShort(d)}</span>
+            <span className="text-lg font-semibold leading-none tabular-nums sm:text-xl">{Number(d.slice(8))}</span>
+            <span className="mt-0.5 flex h-4 items-center justify-center" aria-label={mine.length ? `${done} of ${mine.length} done` : "No tasks"}>
+              {mine.length === 0 ? (
+                <span className={cn("size-1 rounded-full", isToday ? "bg-on-accent/40" : "bg-ink/15")} />
+              ) : complete ? (
+                <span className={cn("flex size-4 items-center justify-center rounded-full", isToday ? "bg-on-accent/25 text-on-accent" : "bg-moss text-card")}>
+                  <Icon name="check" size={10} strokeWidth={3.4} />
+                </span>
+              ) : (
+                <span className={cn("text-[0.6875rem] font-semibold tabular-nums", isToday ? "text-on-accent/90" : "text-muted")}>
+                  {done}/{mine.length}
+                </span>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function TodayView({ data }: { data: TodayData }) {
+  const { day, tasks, behind, goals } = data;
+  const habits = habitsFor(day, data.habits, data.logs);
+  const goalById = new Map(goals.map((g) => [g.id, g]));
+  const progress = goalProgress(goals);
+  const goalOf = (t: Task) => {
+    const g = t.goal_id ? goalById.get(t.goal_id) : undefined;
+    return g ? { title: g.title, horizon: g.horizon } : undefined;
+  };
+
+  const focus = tasks.filter((t) => t.is_focus);
+  const others = tasks.filter((t) => !t.is_focus);
+  const canPin = focus.length < FOCUS_SLOTS;
+  const focusDone = focus.filter((t) => t.done_at).length;
+  const serves = [...new Set(tasks.map((t) => t.goal_id).filter((id): id is string => Boolean(id)))].map((id) => goalById.get(id)).filter((g): g is Goal => Boolean(g));
+  const habitsOpen = habits.filter((h) => h.state === "open").length;
+  const weekGoals = goalsForWeek(goals, day);
+  const thisWeekStart = weekStart(day);
+  const tasksDone = tasks.filter((t) => t.done_at).length;
+
+  return (
+    <div className="animate-rise">
+      <header className="mb-6 flex items-center justify-between gap-4 sm:mb-8">
+        <div className="min-w-0">
+          <p className="mb-1 text-sm font-medium text-faint">{greeting(data.hour)}</p>
+          <h1 className="text-[2rem] leading-[1.1] sm:text-[2.5rem]">{longDay(day)}</h1>
+        </div>
+        <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-card py-2 pl-2 pr-4 shadow-card">
+          <ProgressRing value={focus.length ? focusDone / FOCUS_SLOTS : 0} size={48} stroke={5} tone={focusDone === FOCUS_SLOTS ? "moss" : "accent"} label={`${focusDone} of ${FOCUS_SLOTS} focus tasks done`}>
+            <span className="text-sm font-bold tabular-nums">{focusDone}</span>
+          </ProgressRing>
+          <div className="hidden text-sm leading-tight sm:block">
+            <p className="font-semibold">{focusDone === FOCUS_SLOTS ? "All 3 done" : `${focusDone} of ${FOCUS_SLOTS} focus`}</p>
+            <p className="text-xs text-muted">{tasksDone} of {tasks.length} tasks done</p>
+          </div>
+        </div>
+      </header>
+
+      <WeekStrip day={day} weekTasks={data.weekTasks} />
+
+      {/* On a phone the cards run in one column in the order of the `order-*` classes; on a desktop the two wrappers become columns. */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_21.5rem] lg:items-start lg:gap-6">
+        <div className="contents lg:flex lg:flex-col lg:gap-6">
+          <Card className="order-1 bg-gradient-to-br from-accent-soft/60 via-card to-card">
+            <CardHeader
+              title={`The ${FOCUS_SLOTS} that matter`}
+              hint="What would make today a good day?"
+              action={
+                <Chip tone={focusDone === FOCUS_SLOTS ? "moss" : "accent"} className="mt-0.5 tabular-nums">
+                  {focus.length} / {FOCUS_SLOTS}
+                </Chip>
+              }
+            />
+            <ul className="-mx-1 sm:-mx-2">
+              {focus.map((t) => (
+                <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={false} />
+              ))}
+              {Array.from({ length: Math.max(0, FOCUS_SLOTS - focus.length) }, (_, i) => (
+                <EmptySlot key={i} n={focus.length + i + 1} />
+              ))}
+            </ul>
+          </Card>
+
+          <Card className="order-2">
+            <CardHeader title="Also today" hint={others.length ? `${others.filter((t) => t.done_at).length} of ${others.length} done` : undefined} action={<AddTaskButton />} />
+            {others.length === 0 ? (
+              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-2xl bg-sunken px-4 py-5 text-sm text-muted">
+                Nothing else planned. Press <Kbd>N</Kbd> or tap <span className="font-semibold text-accent">+</span> to add a task.
+              </p>
+            ) : (
+              <ul className="-mx-1 sm:-mx-2">
+                {others.map((t) => (
+                  <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={canPin} />
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          {behind.length > 0 && (
+            <Card className="order-3">
+              <CardHeader title="Left over from earlier" hint="Bring back what still matters. The rest can go." />
+              <ul className="-mx-1 sm:-mx-2">
+                {behind.map((t) => (
+                  <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={false} carried />
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+
+        <div className="contents lg:flex lg:flex-col lg:gap-6">
+          <Card className="order-4">
+            <CardHeader
+              title="Habits"
+              hint={habits.length === 0 ? undefined : habitsOpen === 0 ? "Nothing left for today." : `${habitsOpen} to do today`}
+              action={
+                <Link href="/habits/new" aria-label="New habit" className={iconButtonClass}>
+                  <Icon name="plus" size={18} />
+                </Link>
+              }
+            />
+            {habits.length === 0 ? (
+              <EmptyState title="No habits yet" icon="repeat">
+                <Link href="/habits/new" className="font-semibold text-accent underline underline-offset-2">
+                  Add one
+                </Link>{" "}
+                like &ldquo;walk 3× a week&rdquo;.
+              </EmptyState>
+            ) : (
+              <ul className="-mx-1">
+                {habits.map((h) => (
+                  <HabitRow key={h.habit.id} item={h} day={day} />
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card className="order-5">
+            <CardHeader
+              title="This week"
+              hint={weekGoals.length ? `${weekGoals.length} ${weekGoals.length === 1 ? "goal" : "goals"}` : undefined}
+              action={
+                <Link href="/goals/new?horizon=week" aria-label="New week goal" className={iconButtonClass}>
+                  <Icon name="plus" size={18} />
+                </Link>
+              }
+            />
+            {weekGoals.length === 0 ? (
+              <p className="rounded-2xl bg-sunken px-4 py-5 text-sm text-muted">No goal for this week yet. A week goal is one thing you want done by Sunday.</p>
+            ) : (
+              <ul className="space-y-4">
+                {weekGoals.map((g) => {
+                  const p = progress.get(g.id) ?? 0;
+                  const late = g.due_date !== null && g.due_date < thisWeekStart;
+                  return (
+                    <li key={g.id}>
+                      <div className="flex items-start gap-2">
+                        <div className="min-w-0 flex-1 pt-1">
+                          <Link href={`/goals/${g.id}`} className="break-words text-[0.9375rem] font-semibold leading-snug transition-colors hover:text-accent">
+                            {g.title}
+                          </Link>
+                          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint">
+                            {g.target_value ? (
+                              <span className="font-medium tabular-nums text-muted">
+                                {Number(g.current_value)} / {Number(g.target_value)}
+                                {g.unit ? ` ${g.unit}` : ""}
+                              </span>
+                            ) : null}
+                            {g.due_date && <span>by {shortDay(g.due_date)}</span>}
+                            {late && <Chip tone="accent">from an earlier week</Chip>}
+                          </p>
+                        </div>
+                        {g.target_value ? (
+                          <form action={bumpGoal.bind(null, g.id, 1)}>
+                            <button type="submit" aria-label={`Add one to ${g.title}`} className={pillButtonClass}>
+                              +1
+                            </button>
+                          </form>
+                        ) : null}
+                        <form action={setGoalStatus.bind(null, g.id, "done")}>
+                          <button type="submit" aria-label={`Mark done: ${g.title}`} title="Mark done" className="group/tick flex size-11 items-center justify-center rounded-xl lg:size-9">
+                            <span className="flex size-6 items-center justify-center rounded-full border-2 border-line-strong text-transparent transition-colors group-hover/tick:border-moss group-hover/tick:bg-moss-soft group-hover/tick:text-moss">
+                              <Icon name="check" size={13} strokeWidth={3.2} />
+                            </span>
+                          </button>
+                        </form>
+                      </div>
+                      <div className="mt-2 flex items-center gap-2.5">
+                        <div className="flex-1">
+                          <ProgressBar value={p} label={g.title} tone="week" size="sm" />
+                        </div>
+                        <span className="w-9 text-right text-xs font-semibold tabular-nums text-muted">{percent(p)}</span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+
+          {serves.length > 0 && (
+            <Card className="order-6">
+              <CardHeader title="What today moves forward" />
+              <ul className="space-y-4">
+                {serves.map((g) => (
+                  <li key={g.id}>
+                    <div className="mb-1.5 flex items-center justify-between gap-2 text-sm">
+                      <Link href={`/goals/${g.id}`} className="flex min-w-0 items-center gap-2 font-medium transition-colors hover:text-accent">
+                        <span className={cn("size-2 shrink-0 rounded-full", HORIZON_STYLE[g.horizon].dot)} />
+                        <span className="truncate">{g.title}</span>
+                      </Link>
+                      <span className="text-xs font-semibold tabular-nums text-muted">{percent(progress.get(g.id) ?? 0)}</span>
+                    </div>
+                    <ProgressBar value={progress.get(g.id) ?? 0} label={g.title} tone={g.horizon} size="sm" />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

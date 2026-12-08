@@ -10,8 +10,8 @@ export default async function NewHabitPage() {
   const { supabase } = await requireUser();
   const { data } = await supabase.from("daybook_goals").select("id,title,horizon").eq("status", "active").order("title");
   return (
-    <div className="mx-auto max-w-xl">
-      <PageTitle title="New habit" kicker="Habits" />
+    <div className="mx-auto max-w-xl animate-rise">
+      <PageTitle title="New habit" back={{ href: "/goals", label: "Goals" }} />
       <Card>
         <HabitForm id={null} goals={(data ?? []) as Goal[]} initial={{ title: "", goal_id: null, per_week: 7, days: [1, 2, 3, 4, 5, 6, 7] }} />
       </Card>

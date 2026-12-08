@@ -4,7 +4,7 @@ import "./globals.css";
 import { ServiceWorker } from "@/components/service-worker";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin", "latin-ext", "vietnamese"], display: "swap" });
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin", "latin-ext", "vietnamese"], display: "swap" });
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin", "latin-ext", "vietnamese"], axes: ["opsz", "SOFT"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Daybook", template: "%s · Daybook" },
