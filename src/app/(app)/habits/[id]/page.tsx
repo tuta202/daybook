@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { archiveHabit } from "@/app/actions";
+import { HabitForm } from "@/components/habit-form";
+import { Button, Card, PageTitle } from "@/components/ui";
+import { requireUser } from "@/lib/auth";
+import { HABIT_COLUMNS, type Goal, type Habit } from "@/lib/types";
+
+export const metadata: Metadata = { title: "Edit habit" };
+
+export default async function EditHabitPage({ params }: PageProps<"/habits/[id]">) {
+  const { id } = await params;
+  if (!z.string().uuid().safeParse(id).success) notFound();
+  const { supabase } = await requireUser();
+  const [{ data: habit }, { data: goals }] = await Promise.all([
+    supabase.from("daybook_habits").select(HABIT_COLUMNS).eq("id", id).is("archived_at", null).maybeSingle(),
+    supabase.from("daybook_goals").select("id,title,horizon").eq("status", "active").order("title"),
+  ]);
+  if (!habit) notFound();
+  const h = habit as Habit;
+  return (
+    <div className="mx-auto max-w-xl space-y-5">
+      <PageTitle title="Edit habit" kicker="Habits" />
+      <Card>
+        <HabitForm id={h.id} goals={(goals ?? []) as Goal[]} initial={{ title: h.title, goal_id: h.goal_id, per_week: h.per_week, days: h.days }} />
+      </Card>
+      <Card className="flex items-center justify-between gap-3">
+        <p className="text-sm text-muted">Stopping a habit hides it but keeps what you logged.</p>
+        <form action={archiveHabit.bind(null, h.id)}>
+          <Button type="submit" variant="danger">Stop this habit</Button>
+        </form>
+      </Card>
+    </div>
+  );
+}

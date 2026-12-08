@@ -1,0 +1,45 @@
+import type { Goal, Horizon } from "./types";
+
+export const HORIZON_LABEL: Record<Horizon, string> = { year: "Year", quarter: "Quarter", month: "Month" };
+/** What a goal of this horizon may hang under. */
+export const PARENT_HORIZON: Record<Horizon, Horizon | null> = { year: null, quarter: "year", month: "quarter" };
+
+/** Progress 0..1 of every goal. A number to reach wins; otherwise the average of the goals below it (dropped ones ignored). */
+export function goalProgress(goals: Goal[]): Map<string, number> {
+  const kids = new Map<string, Goal[]>();
+  for (const g of goals) if (g.parent_id) kids.set(g.parent_id, [...(kids.get(g.parent_id) ?? []), g]);
+  const out = new Map<string, number>();
+  const seen = new Set<string>();
+  const calc = (g: Goal): number => {
+    const known = out.get(g.id);
+    if (known !== undefined) return known;
+    if (seen.has(g.id)) return 0; // a loop in the data: stop instead of recursing forever
+    seen.add(g.id);
+    let p: number;
+    if (g.status === "done") p = 1;
+    else if (g.target_value && g.target_value > 0) p = Math.min(1, g.current_value / g.target_value);
+    else {
+      const live = (kids.get(g.id) ?? []).filter((k) => k.status !== "dropped");
+      p = live.length ? live.reduce((s, k) => s + calc(k), 0) / live.length : 0;
+    }
+    out.set(g.id, p);
+    return p;
+  };
+  for (const g of goals) calc(g);
+  return out;
+}
+
+export const percent = (p: number) => `${Math.round(p * 100)}%`;
+
+/** The goal and everything above it, nearest first: "Read 12 books › Q1 …". */
+export function ancestry(goal: Goal, byId: Map<string, Goal>): Goal[] {
+  const chain: Goal[] = [];
+  let cur: Goal | undefined = goal;
+  const seen = new Set<string>();
+  while (cur && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    chain.push(cur);
+    cur = cur.parent_id ? byId.get(cur.parent_id) : undefined;
+  }
+  return chain;
+}
