@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import { TaskRow } from "@/components/task-row";
 import { Card, CardHeader, Chip, EmptyState, HORIZON_STYLE, Kbd, ProgressBar, ProgressRing, iconButtonClass, pillButtonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { longDay, shortDay, weekDays, weekStart, weekdayShort } from "@/lib/dates";
+import { addDays, longDay, shortDay, weekDays, weekStart, weekdayShort } from "@/lib/dates";
 import { goalProgress, goalsForWeek, percent } from "@/lib/goals";
 import { habitsFor } from "@/lib/habits";
 import type { Goal, Habit, HabitLog, Task } from "@/lib/types";
@@ -23,6 +23,8 @@ export type TodayData = {
   habits: Habit[];
   /** Habit logs of this week. */
   logs: HabitLog[];
+  /** Tasks planned for the days after today (up to the planning window). */
+  upcoming: Task[];
   /** Tasks of this week (day and whether it is done): the week strip. */
   weekTasks: Pick<Task, "day" | "done_at">[];
 };
@@ -73,7 +75,7 @@ function WeekStrip({ day, weekTasks }: { day: string; weekTasks: TodayData["week
 }
 
 export function TodayView({ data }: { data: TodayData }) {
-  const { day, tasks, behind, goals } = data;
+  const { day, tasks, behind, goals, upcoming } = data;
   const habits = habitsFor(day, data.habits, data.logs);
   const goalById = new Map(goals.map((g) => [g.id, g]));
   const progress = goalProgress(goals);
@@ -91,6 +93,12 @@ export function TodayView({ data }: { data: TodayData }) {
   const weekGoals = goalsForWeek(goals, day);
   const thisWeekStart = weekStart(day);
   const tasksDone = tasks.filter((t) => t.done_at).length;
+  // Planned days, soonest first; each keeps its own limit of three pinned tasks.
+  const ahead = [...new Set(upcoming.map((t) => t.day))].sort().map((d) => {
+    const mine = upcoming.filter((t) => t.day === d);
+    return { day: d, label: d === addDays(day, 1) ? "Tomorrow" : `${weekdayShort(d)} ${shortDay(d)}`, tasks: mine, canPin: mine.filter((t) => t.is_focus).length < FOCUS_SLOTS };
+  });
+  const tomorrowCount = ahead.find((a) => a.day === addDays(day, 1))?.tasks.length ?? 0;
 
   return (
     <div className="animate-rise">
@@ -160,10 +168,50 @@ export function TodayView({ data }: { data: TodayData }) {
               </ul>
             </Card>
           )}
+
+          <Card className="order-4 p-0 sm:p-0">
+            {/* Open by default in the evening, when most people plan the next day. */}
+            <details open={data.hour >= 18 || undefined} className="group">
+              <summary className="flex min-h-16 cursor-pointer items-center gap-3 rounded-3xl px-4 py-3 transition-colors hover:bg-sunken sm:px-6 sm:py-4">
+                <Icon name="chevronRight" size={18} className="shrink-0 text-faint transition-transform duration-200 group-open:rotate-90" />
+                <span className="min-w-0 flex-1">
+                  <h2 className="text-xl leading-tight sm:text-[1.375rem]">Coming up</h2>
+                  <span className="mt-0.5 block text-sm text-muted">
+                    {upcoming.length === 0
+                      ? "Nothing planned yet"
+                      : `${upcoming.length} planned${tomorrowCount ? ` · ${tomorrowCount} for tomorrow` : ""}`}
+                  </span>
+                </span>
+              </summary>
+              <div className="px-4 pb-4 sm:px-6 sm:pb-6">
+                {ahead.length === 0 ? (
+                  <p className="rounded-2xl bg-sunken px-4 py-5 text-sm text-muted">
+                    Plan tomorrow tonight, or park something for later this week. Tasks you add for another day show up here.
+                  </p>
+                ) : (
+                  <div className="space-y-4">
+                    {ahead.map((a) => (
+                      <section key={a.day} aria-label={a.label}>
+                        <p className="mb-1 px-1 text-xs font-semibold uppercase tracking-[0.08em] text-faint sm:px-2">{a.label}</p>
+                        <ul className="-mx-1 sm:-mx-2">
+                          {a.tasks.map((t) => (
+                            <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={a.canPin} />
+                          ))}
+                        </ul>
+                      </section>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-3">
+                  <AddTaskButton when="tomorrow">Add for tomorrow</AddTaskButton>
+                </div>
+              </div>
+            </details>
+          </Card>
         </div>
 
         <div className="contents lg:flex lg:flex-col lg:gap-6">
-          <Card className="order-4">
+          <Card className="order-5">
             <CardHeader
               title="Habits"
               hint={habits.length === 0 ? undefined : habitsOpen === 0 ? "Nothing left for today." : `${habitsOpen} to do today`}
@@ -189,7 +237,7 @@ export function TodayView({ data }: { data: TodayData }) {
             )}
           </Card>
 
-          <Card className="order-5">
+          <Card className="order-6">
             <CardHeader
               title="This week"
               hint={weekGoals.length ? `${weekGoals.length} ${weekGoals.length === 1 ? "goal" : "goals"}` : undefined}
@@ -253,7 +301,7 @@ export function TodayView({ data }: { data: TodayData }) {
           </Card>
 
           {serves.length > 0 && (
-            <Card className="order-6">
+            <Card className="order-7">
               <CardHeader title="What today moves forward" />
               <ul className="space-y-4">
                 {serves.map((g) => (

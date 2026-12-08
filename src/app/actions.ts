@@ -4,21 +4,22 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { isDay } from "@/lib/dates";
+import { PLAN_AHEAD_DAYS, addDays, isDay, shortDay, weekdayShort } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { today } from "@/lib/tz";
 import { HORIZONS } from "@/lib/types";
 import { PARENT_HORIZON } from "@/lib/goals";
 
-export type FormState = { error?: string; ok?: boolean } | null;
+/** `message` is a short confirmation worth showing after the form closes; `at` makes each answer a new object so it can be shown again. */
+export type FormState = { error?: string; ok?: boolean; message?: string; at?: number } | null;
 
 const uuid = z.string().uuid();
 const text = (max: number) => z.string().trim().min(1, "Please write something.").max(max, `Keep it under ${max} characters.`);
 const blankToNull = (v: FormDataEntryValue | null) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
 const firstIssue = (e: z.ZodError) => e.issues[0]?.message ?? "Something is not right.";
 
-function friendly(message: string): string {
-  if (message.includes("at most 3 focus")) return "You already have 3 focus tasks today. Finish or unpin one first.";
+function friendly(message: string, when = "today"): string {
+  if (message.includes("at most 3 focus")) return `You already have 3 focus tasks ${when}. Finish or unpin one first.`;
   return "That did not save. Please try again.";
 }
 
@@ -50,12 +51,18 @@ export async function addTask(_prev: FormState, form: FormData): Promise<FormSta
   if (!title.success) return { error: firstIssue(title.error) };
   const goalRaw = blankToNull(form.get("goal_id"));
   if (goalRaw && !uuid.safeParse(goalRaw).success) return { error: "That goal does not exist." };
-  const dayRaw = form.get("day");
-  const day = typeof dayRaw === "string" && isDay(dayRaw) ? dayRaw : (await today()).day;
+  // No day means today. A day that is given must be a real one, not earlier than today and within the planning window.
+  const { day: todayDay } = await today();
+  const dayRaw = blankToNull(form.get("day"));
+  if (dayRaw !== null && !isDay(dayRaw)) return { error: "Pick a valid date." };
+  const day = dayRaw ?? todayDay;
+  if (day < todayDay) return { error: "That day has already passed." };
+  if (day > addDays(todayDay, PLAN_AHEAD_DAYS)) return { error: "You can plan up to two weeks ahead." };
   const { error } = await supabase.from("daybook_tasks").insert({ title: title.data, goal_id: goalRaw, day, is_focus: form.get("is_focus") === "on" });
-  if (error) return { error: friendly(error.message) };
+  if (error) return { error: friendly(error.message, day === todayDay ? "today" : "for that day") };
   refresh();
-  return { ok: true };
+  const where = day === addDays(todayDay, 1) ? "tomorrow" : `${weekdayShort(day)} ${shortDay(day)}`;
+  return { ok: true, at: Date.now(), message: day === todayDay ? undefined : `Added for ${where}` };
 }
 
 export async function toggleTask(id: string, done: boolean): Promise<void> {

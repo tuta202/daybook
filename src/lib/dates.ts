@@ -26,6 +26,9 @@ export function isoWeekday(day: string): number {
 export const weekStart = (day: string) => addDays(day, 1 - isoWeekday(day));
 export const weekDays = (day: string) => Array.from({ length: 7 }, (_, i) => addDays(weekStart(day), i));
 
+/** How many days ahead a task can be planned: far enough for next week, near enough that "Coming up" stays a short list. */
+export const PLAN_AHEAD_DAYS = 14;
+
 export function isTimeZone(tz: string | undefined): tz is string {
   if (!tz) return false;
   try {

@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { addTask, type FormState } from "@/app/actions";
-import { Field, Select, ToggleRow } from "@/components/controls";
+import { Field, Segmented, Select, ToggleRow } from "@/components/controls";
 import { Icon } from "@/components/icons";
 import { Button, Kbd, inputClass } from "@/components/ui";
+import { PLAN_AHEAD_DAYS, addDays } from "@/lib/dates";
 import { HORIZON_LABEL } from "@/lib/goals";
 import { cn } from "@/lib/cn";
 import type { Goal } from "@/lib/types";
@@ -12,29 +13,39 @@ import { useSubmit } from "@/lib/use-submit";
 
 export const QUICK_ADD_EVENT = "daybook:quick-add";
 
-/** Opens the quick-add sheet from anywhere (the empty focus slots on Today use it). */
-export function openQuickAdd(opts: { focus?: boolean } = {}) {
+export type When = "today" | "tomorrow" | "date";
+
+/** Opens the quick-add sheet from anywhere (the empty focus slots on Today use it); `when` picks the day it starts on. */
+export function openQuickAdd(opts: { focus?: boolean; when?: Exclude<When, "date"> } = {}) {
   window.dispatchEvent(new CustomEvent(QUICK_ADD_EVENT, { detail: opts }));
 }
 
 /** A sheet that rises from the bottom on a phone and sits in the middle on a desktop; the N key opens it. */
-export function QuickAdd({ goals }: { goals: Pick<Goal, "id" | "title" | "horizon">[] }) {
+export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | "horizon">[]; today: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const focusRef = useRef<HTMLInputElement>(null);
   const [state, action, pending] = useActionState<FormState, FormData>(addTask, null);
   const submit = useSubmit(action);
+  const [when, setWhen] = useState<When>("today");
+  const [date, setDate] = useState("");
+  const tomorrow = addDays(today, 1);
 
   useEffect(() => {
-    const open = (focus: boolean) => {
+    const open = (focus: boolean, start: When = "today") => {
       if (!dialog.current || dialog.current.open) return;
       formRef.current?.reset();
+      setWhen(start);
+      setDate("");
       if (focusRef.current) focusRef.current.checked = focus;
       dialog.current.showModal();
       titleRef.current?.focus();
     };
-    const onEvent = (e: Event) => open(Boolean((e as CustomEvent<{ focus?: boolean }>).detail?.focus));
+    const onEvent = (e: Event) => {
+      const d = (e as CustomEvent<{ focus?: boolean; when?: When }>).detail;
+      open(Boolean(d?.focus), d?.when);
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== "n" || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
@@ -65,7 +76,7 @@ export function QuickAdd({ goals }: { goals: Pick<Goal, "id" | "title" | "horizo
       <button
         type="button"
         onClick={() => openQuickAdd()}
-        aria-label="Add a task for today"
+        aria-label="Add a task"
         className="fixed bottom-[calc(6.25rem+env(safe-area-inset-bottom))] right-4 z-20 flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-button transition-[transform,background-color] hover:bg-accent-hover active:scale-90 lg:hidden"
       >
         <Icon name="plus" size={26} strokeWidth={2.4} />
@@ -84,7 +95,7 @@ export function QuickAdd({ goals }: { goals: Pick<Goal, "id" | "title" | "horizo
           <div className="mx-auto -mt-1 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
           <div className="flex items-center justify-between gap-3">
             <h2 id="quick-add-title" className="text-2xl">
-              Add to today
+              Add a task
             </h2>
             <button type="button" onClick={() => dialog.current?.close()} aria-label="Close" className="-mr-2 flex size-10 items-center justify-center rounded-xl text-faint transition-colors hover:bg-ink/5 hover:text-ink">
               <Icon name="x" size={20} />
@@ -95,11 +106,39 @@ export function QuickAdd({ goals }: { goals: Pick<Goal, "id" | "title" | "horizo
             <input ref={titleRef} name="title" required maxLength={200} autoComplete="off" placeholder="Call the dentist, outline chapter 2…" className={cn(inputClass, "min-h-14 text-lg lg:min-h-14 lg:text-lg")} />
           </Field>
 
+          <Field label="When?" custom>
+            <Segmented
+              name="when"
+              value={when}
+              onChange={setWhen}
+              options={[
+                { value: "today", label: "Today" },
+                { value: "tomorrow", label: "Tomorrow" },
+                { value: "date", label: "Pick a date" },
+              ]}
+            />
+          </Field>
+          {when === "date" ? (
+            <input
+              name="day"
+              type="date"
+              required
+              aria-label="Day"
+              min={today}
+              max={addDays(today, PLAN_AHEAD_DAYS)}
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className={cn(inputClass, "-mt-2")}
+            />
+          ) : (
+            <input type="hidden" name="day" value={when === "tomorrow" ? tomorrow : today} />
+          )}
+
           <Field label="Which goal does it serve?" hint="Optional, but it is what keeps the day pointed somewhere." custom>
             <Select name="goal_id" options={options} defaultValue="" />
           </Field>
 
-          <ToggleRow inputRef={focusRef} name="is_focus" icon="star" label="One of today's 3 that matter" hint="Pinned to the top of your day" />
+          <ToggleRow inputRef={focusRef} name="is_focus" icon="star" label="One of the 3 that matter" hint={when === "today" ? "Pinned to the top of your day" : "Pinned to the top of that day"} />
 
           {state?.error && (
             <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger">
@@ -120,6 +159,16 @@ export function QuickAdd({ goals }: { goals: Pick<Goal, "id" | "title" | "horizo
           </div>
         </form>
       </dialog>
+
+      {/* A task added for another day leaves the sheet and nothing on screen changes, so say where it went. */}
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 lg:bottom-8">
+        {state?.message && (
+          <p key={state.at} className="flex animate-toast items-center gap-2 rounded-2xl bg-ink px-4 py-3 text-sm font-semibold text-paper shadow-pop">
+            <Icon name="check" size={16} strokeWidth={2.8} className="text-moss-soft" />
+            {state.message}
+          </p>
+        )}
+      </div>
     </>
   );
 }
