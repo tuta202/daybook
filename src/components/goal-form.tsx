@@ -20,11 +20,14 @@ export function GoalForm({ id, initial, candidates, today }: { id: string | null
   const wanted = PARENT_HORIZON[horizon];
   const parents = candidates.filter((c) => c.horizon === wanted && c.id !== id);
 
+  // "End of month", "quarter" and "year" can be the same day (in December they all are): one chip then, named for all of them.
+  const ends = (["month", "quarter", "year"] as const).map((u) => ({ unit: u, day: periodEnd(today, u) }));
   const shortcuts = [
     { label: "This Sunday", day: weekEnd(today) },
-    { label: "End of month", day: periodEnd(today, "month") },
-    { label: "End of quarter", day: periodEnd(today, "quarter") },
-    { label: "End of year", day: periodEnd(today, "year") },
+    ...[...new Set(ends.map((e) => e.day))].map((day) => ({
+      label: `End of ${new Intl.ListFormat("en", { type: "conjunction" }).format(ends.filter((e) => e.day === day).map((e) => e.unit))}`,
+      day,
+    })),
   ];
 
   return (

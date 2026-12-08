@@ -4,7 +4,9 @@ import { z } from "zod";
 import { deleteGoal, setGoalStatus } from "@/app/actions";
 import { GoalForm } from "@/components/goal-form";
 import { Icon } from "@/components/icons";
-import { Button, Card, HorizonChip, LinkButton, PageTitle } from "@/components/ui";
+import { ConfirmAction } from "@/components/confirm-action";
+import { SubmitButton } from "@/components/submit-button";
+import { Card, HorizonChip, LinkButton, PageTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { CHILD_HORIZON, HORIZON_LABEL } from "@/lib/goals";
 import { today } from "@/lib/tz";
@@ -56,24 +58,20 @@ export default async function GoalPage({ params }: PageProps<"/goals/[id]">) {
         <div className="flex flex-wrap gap-2">
           {g.status !== "done" && (
             <form action={setGoalStatus.bind(null, g.id, "done")}>
-              <Button type="submit" variant="soft">
+              <SubmitButton variant="soft">
                 <Icon name="check" size={18} strokeWidth={2.4} />
                 Mark as done
-              </Button>
+              </SubmitButton>
             </form>
           )}
           {g.status === "active" && (
             <form action={setGoalStatus.bind(null, g.id, "dropped")}>
-              <Button type="submit" variant="secondary">
-                Set aside
-              </Button>
+              <SubmitButton variant="secondary">Set aside</SubmitButton>
             </form>
           )}
           {g.status !== "active" && (
             <form action={setGoalStatus.bind(null, g.id, "active")}>
-              <Button type="submit" variant="secondary">
-                Reopen
-              </Button>
+              <SubmitButton variant="secondary">Reopen</SubmitButton>
             </form>
           )}
         </div>
@@ -84,12 +82,11 @@ export default async function GoalPage({ params }: PageProps<"/goals/[id]">) {
           <h2 className="text-lg">Delete this goal</h2>
           <p className="mt-0.5 text-sm text-muted">Its sub-goals, tasks and habits are kept; they simply lose the link.</p>
         </div>
-        <form action={deleteGoal.bind(null, g.id)}>
-          <Button type="submit" variant="danger">
-            <Icon name="trash" size={17} />
-            Delete
-          </Button>
-        </form>
+        <ConfirmAction action={deleteGoal.bind(null, g.id)} label="Delete" icon="trash" title="Delete this goal?" confirmLabel="Delete goal">
+          <p>
+            &ldquo;{g.title}&rdquo; will be gone for good. Its sub-goals, tasks and habits are kept; they simply lose the link.
+          </p>
+        </ConfirmAction>
       </Card>
     </div>
   );

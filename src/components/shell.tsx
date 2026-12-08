@@ -5,12 +5,14 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon, Logo, type IconName } from "@/components/icons";
 import { openQuickAdd } from "@/components/quick-add";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Kbd } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
-const NAV: { href: string; label: string; icon: IconName }[] = [
+/** `also`: other places that belong under the same tab (habits are managed from Goals). */
+const NAV: { href: string; label: string; icon: IconName; also?: string[] }[] = [
   { href: "/today", label: "Today", icon: "sun" },
-  { href: "/goals", label: "Goals", icon: "target" },
+  { href: "/goals", label: "Goals", icon: "target", also: ["/habits"] },
   { href: "/review", label: "Review", icon: "chart" },
 ];
 
@@ -20,7 +22,8 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
  */
 export function Shell({ email, quickAdd, children }: { email: string; quickAdd: ReactNode; children: ReactNode }) {
   const pathname = usePathname();
-  const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const under = (p: string, href: string) => p === href || p.startsWith(`${href}/`);
+  const active = (n: (typeof NAV)[number]) => [n.href, ...(n.also ?? [])].some((h) => under(pathname, h));
   const initial = (email.trim()[0] ?? "?").toUpperCase();
 
   return (
@@ -48,7 +51,7 @@ export function Shell({ email, quickAdd, children }: { email: string; quickAdd: 
 
         <nav aria-label="Main" className="flex flex-col gap-1">
           {NAV.map((n) => {
-            const on = active(n.href);
+            const on = active(n);
             return (
               <Link
                 key={n.href}
@@ -66,7 +69,8 @@ export function Shell({ email, quickAdd, children }: { email: string; quickAdd: 
           })}
         </nav>
 
-        <div className="mt-auto flex items-center gap-3 rounded-2xl p-2">
+        <ThemeToggle className="mt-auto mb-3" />
+        <div className="flex items-center gap-3 rounded-2xl p-2">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent" aria-hidden>
             {initial}
           </span>
@@ -88,7 +92,7 @@ export function Shell({ email, quickAdd, children }: { email: string; quickAdd: 
       >
         <div className="mx-auto flex max-w-sm">
           {NAV.map((n) => {
-            const on = active(n.href);
+            const on = active(n);
             return (
               <Link
                 key={n.href}
@@ -104,7 +108,7 @@ export function Shell({ email, quickAdd, children }: { email: string; quickAdd: 
         </div>
       </nav>
 
-      <main id="main" className="mx-auto w-full max-w-[68rem] px-4 pb-36 pt-6 sm:px-8 lg:pb-16 lg:pt-12">
+      <main id="main" className="mx-auto w-full max-w-[68rem] px-4 pb-48 pt-6 sm:px-8 lg:pb-16 lg:pt-12">
         {children}
       </main>
       {quickAdd}

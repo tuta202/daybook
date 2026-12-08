@@ -4,7 +4,8 @@ import { Icon, type IconName } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import type { Horizon } from "@/lib/types";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "soft";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "soft";
+type Variant = ButtonVariant;
 
 const BUTTON: Record<Variant, string> = {
   primary: "bg-accent text-on-accent shadow-button hover:bg-accent-hover hover:shadow-lift",

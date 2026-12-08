@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { archiveHabit } from "@/app/actions";
 import { HabitForm } from "@/components/habit-form";
-import { Button, Card, PageTitle } from "@/components/ui";
+import { ConfirmAction } from "@/components/confirm-action";
+import { Card, PageTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { HABIT_COLUMNS, type Goal, type Habit } from "@/lib/types";
 
@@ -30,11 +31,9 @@ export default async function EditHabitPage({ params }: PageProps<"/habits/[id]"
           <h2 className="text-lg">Stop this habit</h2>
           <p className="mt-0.5 text-sm text-muted">It is hidden from your days, and what you logged is kept.</p>
         </div>
-        <form action={archiveHabit.bind(null, h.id)}>
-          <Button type="submit" variant="danger">
-            Stop this habit
-          </Button>
-        </form>
+        <ConfirmAction action={archiveHabit.bind(null, h.id)} label="Stop this habit" title="Stop this habit?" confirmLabel="Stop habit">
+          <p>&ldquo;{h.title}&rdquo; is hidden from your days. What you logged is kept.</p>
+        </ConfirmAction>
       </Card>
     </div>
   );

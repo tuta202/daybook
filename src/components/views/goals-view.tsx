@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { bumpGoal } from "@/app/actions";
 import { Icon } from "@/components/icons";
+import { SubmitButton } from "@/components/submit-button";
 import { Card, EmptyState, HORIZON_STYLE, HorizonChip, LinkButton, PageTitle, ProgressRing, pillButtonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { shortDay } from "@/lib/dates";
@@ -50,9 +51,9 @@ function GoalNode({ goal, kids, progress, depth }: { goal: Goal; kids: Map<strin
           <span className="ml-auto flex items-center gap-1">
             {goal.status === "active" && goal.target_value && (
               <form action={bumpGoal.bind(null, goal.id, 1)}>
-                <button type="submit" className={pillButtonClass} aria-label={`Add one to ${goal.title}`}>
+                <SubmitButton raw className={pillButtonClass} aria-label={`Add one to ${goal.title}`}>
                   +1
-                </button>
+                </SubmitButton>
               </form>
             )}
             {goal.status === "active" && CHILD_HORIZON[goal.horizon] && (

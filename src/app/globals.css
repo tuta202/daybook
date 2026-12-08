@@ -7,72 +7,55 @@
  * Contrast notes are against `card` unless said otherwise.
  */
 :root {
-  --paper: #f6f1e8;
-  --card: #fffdf8;
-  --sunken: #f9f4ea; /* inputs, wells, hover rows */
-  --ink: #26211c;
-  --ink-muted: #5a5046; /* 7:1 on paper */
-  --ink-faint: #6b6155; /* 5:1 on paper: hints, placeholders */
-  --line: #e8dfcd;
-  --line-strong: #d6c9b0;
-  --accent: #b4461c; /* 5.2:1 */
-  --accent-hover: #983a15;
-  --accent-soft: #f9e7da;
-  --accent-ring: rgb(180 70 28 / 0.22);
-  --on-accent: #ffffff;
-  --moss: #3f6b30;
-  --moss-soft: #e4edd8;
-  --plum: #7b4b86;
-  --plum-soft: #f0e5f2;
-  --teal: #2a6b6f;
-  --teal-soft: #dcecec;
-  --ochre: #8c5f06;
-  --ochre-soft: #f6ebcd;
-  --danger: #a3261f;
-  --danger-soft: #f8dedb;
+  /* Every colour is a light/dark pair, so the theme follows the system by default and `data-theme` can force either one. */
+  color-scheme: light dark;
 
-  --elev-card: 0 0 0 1px rgb(112 84 40 / 0.07), 0 1px 2px rgb(72 48 16 / 0.05), 0 10px 28px -14px rgb(72 48 16 / 0.16);
-  --elev-lift: 0 0 0 1px rgb(112 84 40 / 0.1), 0 2px 4px rgb(72 48 16 / 0.06), 0 16px 36px -14px rgb(72 48 16 / 0.24);
-  --elev-pop: 0 0 0 1px rgb(112 84 40 / 0.12), 0 4px 10px rgb(72 48 16 / 0.08), 0 24px 48px -16px rgb(72 48 16 / 0.34);
-  --elev-button: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(120 40 8 / 0.35), 0 6px 14px -6px rgb(180 70 28 / 0.55);
-  --backdrop: rgb(38 28 16 / 0.42);
-  color-scheme: light;
+  --paper: light-dark(#f6f1e8, #161310);
+  --card: light-dark(#fffdf8, #231f19);
+  --sunken: light-dark(#f9f4ea, #1c1814); /* inputs, wells, hover rows */
+  --ink: light-dark(#26211c, #f3ecdd);
+  --ink-muted: light-dark(#5a5046, #c4b9a7); /* 7:1 on paper */
+  --ink-faint: light-dark(#6b6155, #a09483); /* 5:1 on paper: hints, placeholders */
+  --line: light-dark(#e8dfcd, #38322a);
+  --line-strong: light-dark(#d6c9b0, #4a4136);
+  --accent: light-dark(#b4461c, #f0916a); /* 5.2:1 on card in light */
+  --accent-hover: light-dark(#983a15, #f6a784);
+  --accent-soft: light-dark(#f9e7da, #3a281d);
+  --accent-ring: light-dark(rgb(180 70 28 / 0.22), rgb(240 145 106 / 0.28));
+  --on-accent: light-dark(#ffffff, #1d120b);
+  --moss: light-dark(#3f6b30, #a4c78c);
+  --moss-soft: light-dark(#e4edd8, #27321f);
+  --plum: light-dark(#7b4b86, #d3a6dc);
+  --plum-soft: light-dark(#f0e5f2, #35263a);
+  --teal: light-dark(#2a6b6f, #82c4c8);
+  --teal-soft: light-dark(#dcecec, #1d3436);
+  --ochre: light-dark(#8c5f06, #e0b95c);
+  --ochre-soft: light-dark(#f6ebcd, #38300f);
+  --danger: light-dark(#a3261f, #f08a82);
+  --danger-soft: light-dark(#f8dedb, #3b211f);
+  --backdrop: light-dark(rgb(38 28 16 / 0.42), rgb(0 0 0 / 0.6));
+
+  /* Shadow colours (a shadow cannot be a light/dark pair as a whole, its colours can). */
+  --sh-ring-1: light-dark(rgb(112 84 40 / 0.07), rgb(255 240 215 / 0.06));
+  --sh-ring-2: light-dark(rgb(112 84 40 / 0.1), rgb(255 240 215 / 0.09));
+  --sh-ring-3: light-dark(rgb(112 84 40 / 0.12), rgb(255 240 215 / 0.12));
+  --sh-a1: light-dark(rgb(72 48 16 / 0.05), rgb(0 0 0 / 0.3));
+  --sh-a2: light-dark(rgb(72 48 16 / 0.06), rgb(0 0 0 / 0.35));
+  --sh-a3: light-dark(rgb(72 48 16 / 0.08), rgb(0 0 0 / 0.4));
+  --sh-b1: light-dark(rgb(72 48 16 / 0.16), rgb(0 0 0 / 0.55));
+  --sh-b2: light-dark(rgb(72 48 16 / 0.24), rgb(0 0 0 / 0.65));
+  --sh-b3: light-dark(rgb(72 48 16 / 0.34), rgb(0 0 0 / 0.8));
+  --sh-btn-hi: light-dark(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.28));
+  --sh-btn-a: light-dark(rgb(120 40 8 / 0.35), rgb(0 0 0 / 0.4));
+  --sh-btn-glow: color-mix(in srgb, var(--accent) 52%, transparent);
+
+  --elev-card: 0 0 0 1px var(--sh-ring-1), 0 1px 2px var(--sh-a1), 0 10px 28px -14px var(--sh-b1);
+  --elev-lift: 0 0 0 1px var(--sh-ring-2), 0 2px 4px var(--sh-a2), 0 16px 36px -14px var(--sh-b2);
+  --elev-pop: 0 0 0 1px var(--sh-ring-3), 0 4px 10px var(--sh-a3), 0 24px 48px -16px var(--sh-b3);
+  --elev-button: inset 0 1px 0 var(--sh-btn-hi), 0 1px 2px var(--sh-btn-a), 0 6px 14px -6px var(--sh-btn-glow);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #161310;
-    --card: #231f19;
-    --sunken: #1c1814;
-    --ink: #f3ecdd;
-    --ink-muted: #c4b9a7;
-    --ink-faint: #a09483;
-    --line: #38322a;
-    --line-strong: #4a4136;
-    --accent: #f0916a;
-    --accent-hover: #f6a784;
-    --accent-soft: #3a281d;
-    --accent-ring: rgb(240 145 106 / 0.28);
-    --on-accent: #1d120b;
-    --moss: #a4c78c;
-    --moss-soft: #27321f;
-    --plum: #d3a6dc;
-    --plum-soft: #35263a;
-    --teal: #82c4c8;
-    --teal-soft: #1d3436;
-    --ochre: #e0b95c;
-    --ochre-soft: #38300f;
-    --danger: #f08a82;
-    --danger-soft: #3b211f;
-
-    --elev-card: 0 0 0 1px rgb(255 240 215 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -14px rgb(0 0 0 / 0.55);
-    --elev-lift: 0 0 0 1px rgb(255 240 215 / 0.09), 0 2px 4px rgb(0 0 0 / 0.35), 0 18px 36px -14px rgb(0 0 0 / 0.65);
-    --elev-pop: 0 0 0 1px rgb(255 240 215 / 0.12), 0 4px 10px rgb(0 0 0 / 0.4), 0 24px 48px -16px rgb(0 0 0 / 0.8);
-    --elev-button: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 14px -6px rgb(240 145 106 / 0.45);
-    --backdrop: rgb(0 0 0 / 0.6);
-    color-scheme: dark;
-  }
-}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 @theme inline {
   --color-paper: var(--paper);

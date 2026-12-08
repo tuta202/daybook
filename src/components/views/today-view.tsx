@@ -3,6 +3,7 @@ import { bumpGoal, setGoalStatus } from "@/app/actions";
 import { AddTaskButton, EmptySlot } from "@/components/empty-slot";
 import { HabitRow } from "@/components/habit-row";
 import { Icon } from "@/components/icons";
+import { SubmitButton } from "@/components/submit-button";
 import { TaskRow } from "@/components/task-row";
 import { Card, CardHeader, Chip, EmptyState, HORIZON_STYLE, Kbd, ProgressBar, ProgressRing, iconButtonClass, pillButtonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -113,7 +114,7 @@ export function TodayView({ data }: { data: TodayData }) {
           </ProgressRing>
           <div className="hidden text-sm leading-tight sm:block">
             <p className="font-semibold">{focusDone === FOCUS_SLOTS ? "All 3 done" : `${focusDone} of ${FOCUS_SLOTS} focus`}</p>
-            <p className="text-xs text-muted">{tasksDone} of {tasks.length} tasks done</p>
+            <p className="text-xs text-muted">{tasks.length === 0 ? "No tasks yet" : `${tasksDone} of ${tasks.length} tasks done`}</p>
           </div>
         </div>
       </header>
@@ -173,7 +174,6 @@ export function TodayView({ data }: { data: TodayData }) {
             {/* Open by default in the evening, when most people plan the next day. */}
             <details open={data.hour >= 18 || undefined} className="group">
               <summary className="flex min-h-16 cursor-pointer items-center gap-3 rounded-3xl px-4 py-3 transition-colors hover:bg-sunken sm:px-6 sm:py-4">
-                <Icon name="chevronRight" size={18} className="shrink-0 text-faint transition-transform duration-200 group-open:rotate-90" />
                 <span className="min-w-0 flex-1">
                   <h2 className="text-xl leading-tight sm:text-[1.375rem]">Coming up</h2>
                   <span className="mt-0.5 block text-sm text-muted">
@@ -182,6 +182,7 @@ export function TodayView({ data }: { data: TodayData }) {
                       : `${upcoming.length} planned${tomorrowCount ? ` · ${tomorrowCount} for tomorrow` : ""}`}
                   </span>
                 </span>
+                <Icon name="chevronDown" size={20} className="shrink-0 text-faint transition-transform duration-200 group-open:rotate-180" />
               </summary>
               <div className="px-4 pb-4 sm:px-6 sm:pb-6">
                 {ahead.length === 0 ? (
@@ -274,9 +275,9 @@ export function TodayView({ data }: { data: TodayData }) {
                         </div>
                         {g.target_value ? (
                           <form action={bumpGoal.bind(null, g.id, 1)}>
-                            <button type="submit" aria-label={`Add one to ${g.title}`} className={pillButtonClass}>
+                            <SubmitButton raw aria-label={`Add one to ${g.title}`} className={pillButtonClass}>
                               +1
-                            </button>
+                            </SubmitButton>
                           </form>
                         ) : null}
                         <form action={setGoalStatus.bind(null, g.id, "done")}>

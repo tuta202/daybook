@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Card, CardHeader, Chip, EmptyState, HORIZON_STYLE, ProgressBar, PageTitle } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { addDays, shortDay, weekDays, weekStart, weekdayShort } from "@/lib/dates";
@@ -120,8 +121,13 @@ export function ReviewView({ data }: { data: ReviewData }) {
               </ul>
             }
           />
+          {tasks.length === 0 ? (
+            <EmptyState title="No tasks this week" icon="inbox">
+              Tasks you plan for these days show up here, with how many got done.
+            </EmptyState>
+          ) : (
           <div className="mt-5 grid grid-cols-7 gap-2 sm:gap-4">
-            {perDay.map((d) => {
+            {perDay.map((d, i) => {
               const undone = d.planned - d.done;
               const label = `${weekdayShort(d.day)} ${shortDay(d.day)}: ${d.done} of ${d.planned} done`;
               return (
@@ -141,13 +147,21 @@ export function ReviewView({ data }: { data: ReviewData }) {
                   <span className="-mt-1.5 text-xs tabular-nums text-faint">
                     {d.done}/{d.planned}
                   </span>
-                  <span role="tooltip" className="pointer-events-none absolute -top-2 left-1/2 z-10 w-max -translate-x-1/2 -translate-y-full rounded-xl bg-ink px-3 py-1.5 text-xs font-medium text-paper opacity-0 shadow-pop transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <span
+                    role="tooltip"
+                    // display:none, not just see-through: an invisible tooltip at the right edge would still make the page scroll sideways on a phone.
+                    className={cn(
+                      "pointer-events-none absolute -top-2 z-10 hidden w-max max-w-[14rem] -translate-y-full rounded-xl bg-ink px-3 py-1.5 text-xs font-medium text-paper shadow-pop group-hover:block group-focus-visible:block",
+                      i < 2 ? "left-0" : i > 4 ? "right-0" : "left-1/2 -translate-x-1/2",
+                    )}
+                  >
                     {label}
                   </span>
                 </div>
               );
             })}
           </div>
+          )}
           <table className="sr-only">
             <caption>Tasks per day</caption>
             <thead>
@@ -274,7 +288,8 @@ export function ReviewView({ data }: { data: ReviewData }) {
             .
           </span>
         </p>
-        {/* The sidebar has its own sign-out on a desktop; this is the way out on a phone. */}
+        {/* The sidebar has the theme choice and sign-out on a desktop; on a phone they are here. */}
+        <ThemeToggle className="w-full max-w-48 lg:hidden" />
         <form action="/auth/signout" method="post" className="lg:hidden">
           <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-card px-4 font-semibold text-ink shadow-card transition-colors hover:bg-sunken active:scale-[0.97]">
             <Icon name="logout" size={18} />
