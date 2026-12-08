@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { HORIZON_STYLE, inputClass } from "@/components/ui";
-import { addDays, fromIso, isoWeekday, toIso } from "@/lib/dates";
+import { addDays, addMonths, fromIso, isoWeekday } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 import type { Horizon } from "@/lib/types";
 
@@ -333,13 +333,6 @@ const LABEL_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "
 const WEEK_HEAD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const firstOfMonth = (day: string) => `${day.slice(0, 7)}-01`;
-/** Same day-of-month `n` months on (clamped to the length of that month). */
-function shiftMonth(day: string, n: number): string {
-  const [y, m, d] = day.split("-").map(Number);
-  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
-  return toIso(new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))));
-}
-
 /**
  * A calendar in place of the browser's own date picker, which cannot be styled and opens a different widget in every browser.
  * Posts `name=YYYY-MM-DD` with the form (empty when nothing is chosen). Weeks start on Monday, like the rest of the app.
@@ -412,8 +405,8 @@ export function DatePicker({
       ArrowRight: addDays(focusDay, 1),
       ArrowUp: addDays(focusDay, -7),
       ArrowDown: addDays(focusDay, 7),
-      PageUp: shiftMonth(focusDay, -1),
-      PageDown: shiftMonth(focusDay, 1),
+      PageUp: addMonths(focusDay, -1),
+      PageDown: addMonths(focusDay, 1),
       Home: addDays(focusDay, 1 - isoWeekday(focusDay)),
       End: addDays(focusDay, 7 - isoWeekday(focusDay)),
     };
@@ -424,8 +417,8 @@ export function DatePicker({
 
   const gridStart = addDays(view, 1 - isoWeekday(view));
   const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
-  const prevMonth = shiftMonth(view, -1);
-  const nextMonth = shiftMonth(view, 1);
+  const prevMonth = addMonths(view, -1);
+  const nextMonth = addMonths(view, 1);
   const prevBlocked = Boolean(min && addDays(view, -1) < min);
   const nextBlocked = Boolean(max && nextMonth > max);
   // The tab stop of the grid: the day that has focus when it is in this month, else the first day that can be picked.

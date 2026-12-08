@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const [{ tz, known }, { day }, { data: goals }] = await Promise.all([
     userTimeZone(),
     today(),
-    supabase.from("daybook_goals").select("id,title,horizon").eq("status", "active").order("horizon").order("title"),
+    supabase.from("daybook_goals").select("id,title,horizon,due_date").eq("status", "active").order("horizon").order("title"),
   ]);
   return (
     <Shell email={email} quickAdd={<QuickAdd goals={goals ?? []} today={day} />}>

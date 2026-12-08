@@ -16,7 +16,7 @@ export default async function EditHabitPage({ params }: PageProps<"/habits/[id]"
   const { supabase } = await requireUser();
   const [{ data: habit }, { data: goals }] = await Promise.all([
     supabase.from("daybook_habits").select(HABIT_COLUMNS).eq("id", id).is("archived_at", null).maybeSingle(),
-    supabase.from("daybook_goals").select("id,title,horizon").eq("status", "active").order("title"),
+    supabase.from("daybook_goals").select("id,title,horizon,due_date").eq("status", "active").order("title"),
   ]);
   if (!habit) notFound();
   const h = habit as Habit;

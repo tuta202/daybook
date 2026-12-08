@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { GoalForm } from "@/components/goal-form";
 import { Card, PageTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { CHILD_HORIZON, weekEnd } from "@/lib/goals";
+import { CHILD_HORIZON } from "@/lib/goals";
 import { today } from "@/lib/tz";
 import { GOAL_COLUMNS, HORIZONS, type Goal, type Horizon } from "@/lib/types";
 
@@ -19,7 +19,6 @@ export default async function NewGoalPage({ searchParams }: PageProps<"/goals/ne
   const parent = found && CHILD_HORIZON[found.horizon] ? found : undefined;
   const asked = typeof q.horizon === "string" && (HORIZONS as readonly string[]).includes(q.horizon) ? (q.horizon as Horizon) : null;
   const horizon: Horizon = parent ? CHILD_HORIZON[parent.horizon]! : (asked ?? "year");
-  const thisWeekEnd = weekEnd(day);
 
   return (
     <div className="mx-auto max-w-xl animate-rise">
@@ -36,7 +35,7 @@ export default async function NewGoalPage({ searchParams }: PageProps<"/goals/ne
             target_value: null,
             current_value: 0,
             unit: "",
-            due_date: horizon === "week" ? thisWeekEnd : null,
+            due_date: null, // the form starts it in the current period, or the nearest one inside the parent
           }}
         />
       </Card>

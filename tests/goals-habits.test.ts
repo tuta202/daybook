@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHILD_HORIZON, PARENT_HORIZON, goalProgress, goalsForWeek, periodEnd, weekEnd, weekGoalsOf } from "@/lib/goals";
+import { CHILD_HORIZON, PARENT_HORIZON, goalProgress, goalsForWeek, goalWhen, periodContains, periodEnd, periodLabel, periodOptions, periodOverlaps, periodState, reachedTarget, weekEnd, weekGoalsOf } from "@/lib/goals";
 import { HORIZONS } from "@/lib/types";
 import { describeCadence, habitsFor, weekScore } from "@/lib/habits";
 import type { Goal, Habit } from "@/lib/types";
@@ -105,5 +105,65 @@ describe("periodEnd", () => {
     expect(periodEnd("2026-05-01", "quarter")).toBe("2026-06-30");
     expect(periodEnd("2026-07-31", "quarter")).toBe("2026-09-30");
     expect(periodEnd("2026-03-15", "year")).toBe("2026-12-31");
+  });
+});
+
+describe("periods", () => {
+  it("names a goal's period from its horizon and last day", () => {
+    expect(periodLabel("year", "2026-12-31")).toBe("2026");
+    expect(periodLabel("quarter", "2026-12-31")).toBe("Q4 2026");
+    expect(periodLabel("quarter", "2027-03-31")).toBe("Q1 2027");
+    expect(periodLabel("month", "2026-02-28")).toBe("Feb 2026");
+    expect(periodLabel("week", "2026-12-13")).toBe("7 Dec – 13 Dec");
+    expect(periodLabel("week", "2026-12-10")).toBe("7 Dec – 13 Dec"); // any day of the week names the same week
+    expect(periodLabel("year", null)).toBeNull();
+  });
+  it("falls back to the level when there is no date", () => {
+    expect(goalWhen({ horizon: "quarter", due_date: "2026-06-30" })).toBe("Q2 2026");
+    expect(goalWhen({ horizon: "quarter", due_date: null })).toBe("Quarter");
+  });
+  it("tells whether a parent's period holds a day", () => {
+    const q4 = { horizon: "quarter" as const, due_date: "2026-12-31" };
+    expect(periodContains(q4, "2026-10-01")).toBe(true);
+    expect(periodContains(q4, "2026-12-31")).toBe(true);
+    expect(periodContains(q4, "2027-01-01")).toBe(false);
+    expect(periodContains(q4, "2026-09-30")).toBe(false);
+    expect(periodContains({ horizon: "year", due_date: "2026-05-05" }, "2026-12-31")).toBe(true); // a mid-year date still means the whole year
+    expect(periodContains({ horizon: "month", due_date: null }, "2030-01-01")).toBe(true);
+  });
+  it("lists periods starting with the current one, each valued by its last day", () => {
+    const years = periodOptions("year", "2026-12-08");
+    expect(years.map((o) => o.label)).toEqual(["2026", "2027", "2028", "2029"]);
+    expect(years[0].value).toBe("2026-12-31");
+    const quarters = periodOptions("quarter", "2026-12-08", 3);
+    expect(quarters.map((o) => o.label)).toEqual(["Q4 2026", "Q1 2027", "Q2 2027"]);
+    expect(quarters.map((o) => o.value)).toEqual(["2026-12-31", "2027-03-31", "2027-06-30"]);
+    const months = periodOptions("month", "2026-12-31", 3); // 31 Dec + 1 month must not skip February
+    expect(months.map((o) => o.value)).toEqual(["2026-12-31", "2027-01-31", "2027-02-28"]);
+    expect(periodOptions("week", "2026-12-08", 2).map((o) => o.label)).toEqual(["This week", "Next week"]);
+  });
+});
+
+describe("period state", () => {
+  const q4 = { horizon: "quarter" as const, due_date: "2026-12-31" };
+  it("says whether a period is over, under way or not begun", () => {
+    expect(periodState(q4, "2026-12-08")).toBe("current");
+    expect(periodState(q4, "2026-10-01")).toBe("current");
+    expect(periodState(q4, "2026-09-30")).toBe("future");
+    expect(periodState(q4, "2027-01-01")).toBe("past");
+    expect(periodState({ horizon: "week", due_date: "2026-12-13" }, "2026-12-14")).toBe("past");
+    expect(periodState({ horizon: "year", due_date: null }, "2026-12-08")).toBe("none");
+  });
+  it("tells whether a period touches a span of days", () => {
+    expect(periodOverlaps(q4, "2026-12-07", "2026-12-13")).toBe(true);
+    expect(periodOverlaps(q4, "2027-01-04", "2027-01-10")).toBe(false);
+    expect(periodOverlaps(q4, "2026-09-28", "2026-10-04")).toBe(true); // a week that straddles the start of the quarter
+    expect(periodOverlaps({ horizon: "month", due_date: null }, "2030-01-01", "2030-01-07")).toBe(true);
+  });
+  it("knows when a target is reached", () => {
+    expect(reachedTarget({ target_value: 12, current_value: 12 })).toBe(true);
+    expect(reachedTarget({ target_value: 12, current_value: 13 })).toBe(true);
+    expect(reachedTarget({ target_value: 12, current_value: 11 })).toBe(false);
+    expect(reachedTarget({ target_value: null, current_value: 5 })).toBe(false);
   });
 });

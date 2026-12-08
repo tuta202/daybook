@@ -6,7 +6,7 @@ import { Field, Select, Stepper } from "@/components/controls";
 import { Icon } from "@/components/icons";
 import { Button, LinkButton, inputClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { HORIZON_LABEL } from "@/lib/goals";
+import { compareGoals, goalWhen } from "@/lib/goals";
 import { WEEKDAY_NAMES } from "@/lib/habits";
 import type { Goal } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
@@ -18,7 +18,7 @@ const PRESETS = [
   { label: "3× a week", per_week: 3, days: [1, 2, 3, 4, 5, 6, 7] },
 ] as const;
 
-export function HabitForm({ id, initial, goals }: { id: string | null; initial: Initial; goals: Pick<Goal, "id" | "title" | "horizon">[] }) {
+export function HabitForm({ id, initial, goals }: { id: string | null; initial: Initial; goals: Pick<Goal, "id" | "title" | "horizon" | "due_date">[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveHabit.bind(null, id), null);
   const submit = useSubmit(action);
   const [perWeek, setPerWeek] = useState(initial.per_week);
@@ -38,7 +38,7 @@ export function HabitForm({ id, initial, goals }: { id: string | null; initial: 
         <Select
           name="goal_id"
           defaultValue={initial.goal_id ?? ""}
-          options={[{ value: "", label: "No goal" }, ...goals.map((g) => ({ value: g.id, label: g.title, meta: HORIZON_LABEL[g.horizon], tone: g.horizon }))]}
+          options={[{ value: "", label: "No goal" }, ...[...goals].sort(compareGoals).map((g) => ({ value: g.id, label: g.title, meta: goalWhen(g), tone: g.horizon }))]}
         />
       </Field>
 

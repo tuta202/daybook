@@ -17,6 +17,13 @@ export function addDays(day: string, n: number): string {
   return toIso(d);
 }
 
+/** The same day-of-month `n` months on, clamped to the length of that month (31 Jan + 1 month = 28/29 Feb). */
+export function addMonths(day: string, n: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
+  return toIso(new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))));
+}
+
 /** 1 = Monday … 7 = Sunday (ISO). */
 export function isoWeekday(day: string): number {
   const w = fromIso(day).getUTCDay();

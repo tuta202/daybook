@@ -7,7 +7,7 @@ import { DatePicker, Field, Segmented, Select, ToggleRow } from "@/components/co
 import { Icon } from "@/components/icons";
 import { Button, Kbd, inputClass } from "@/components/ui";
 import { PLAN_AHEAD_DAYS, addDays } from "@/lib/dates";
-import { HORIZON_LABEL } from "@/lib/goals";
+import { compareGoals, goalWhen } from "@/lib/goals";
 import { cn } from "@/lib/cn";
 import type { Goal } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
@@ -22,7 +22,7 @@ export function openQuickAdd(opts: { focus?: boolean; when?: Exclude<When, "date
 }
 
 /** A sheet that rises from the bottom on a phone and sits in the middle on a desktop; the N key opens it. */
-export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | "horizon">[]; today: string }) {
+export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | "horizon" | "due_date">[]; today: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -70,7 +70,7 @@ export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | 
 
   const options = [
     { value: "", label: "No goal" },
-    ...goals.map((g) => ({ value: g.id, label: g.title, meta: HORIZON_LABEL[g.horizon], tone: g.horizon })),
+    ...[...goals].sort(compareGoals).map((g) => ({ value: g.id, label: g.title, meta: goalWhen(g), tone: g.horizon })),
   ];
 
   return (

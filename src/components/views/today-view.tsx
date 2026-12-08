@@ -195,7 +195,7 @@ export function TodayView({ data }: { data: TodayData }) {
                         <p className="mb-1 px-1 text-xs font-semibold uppercase tracking-[0.08em] text-faint sm:px-2">{a.label}</p>
                         <ul className="-mx-1 sm:-mx-2">
                           {a.tasks.map((t) => (
-                            <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={a.canPin} />
+                            <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={a.canPin} movable />
                           ))}
                         </ul>
                       </section>

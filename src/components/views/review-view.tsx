@@ -4,7 +4,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Card, CardHeader, Chip, EmptyState, HORIZON_STYLE, ProgressBar, PageTitle } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { addDays, shortDay, weekDays, weekStart, weekdayShort } from "@/lib/dates";
-import { ancestry, goalProgress, percent, weekGoalsOf } from "@/lib/goals";
+import { ancestry, goalProgress, goalWhen, percent, periodOverlaps, weekGoalsOf } from "@/lib/goals";
 import { weekScore } from "@/lib/habits";
 import type { Goal, Habit, HabitLog, Task } from "@/lib/types";
 
@@ -86,7 +86,9 @@ export function ReviewView({ data }: { data: ReviewData }) {
   const moved = new Set(touched.keys());
   const byId = new Map(goals.map((g) => [g.id, g]));
   for (const g of weekGoals) if (g.status === "done") for (const a of ancestry(g, byId)) moved.add(a.id);
-  const forgotten = active.filter((g) => g.horizon !== "year" && g.horizon !== "week" && !moved.has(g.id));
+  // Only goals whose period includes this week can be "forgotten": a goal for next quarter or one that ended long ago is not behind.
+  const inPlay = active.filter((g) => periodOverlaps(g, start, end));
+  const forgotten = inPlay.filter((g) => g.horizon !== "year" && g.horizon !== "week" && !moved.has(g.id));
 
   const scores = habits.map((h) => ({ habit: h, score: weekScore(h, logs, start) }));
   const habitDone = scores.reduce((s, x) => s + Math.min(x.score.done, x.score.wanted), 0);
@@ -245,7 +247,7 @@ export function ReviewView({ data }: { data: ReviewData }) {
           ) : (
             <ul className="space-y-4">
               {active
-                .filter((g) => g.horizon === "year" || g.horizon === "quarter" || moved.has(g.id))
+                .filter((g) => moved.has(g.id) || (periodOverlaps(g, start, end) && (g.horizon === "year" || g.horizon === "quarter")))
                 .sort((a, b) => (touched.get(b.id) ?? 0) - (touched.get(a.id) ?? 0))
                 .slice(0, 8)
                 .map((g) => (
@@ -254,6 +256,7 @@ export function ReviewView({ data }: { data: ReviewData }) {
                       <Link href={`/goals/${g.id}`} className="-my-2 flex min-w-0 items-center gap-2 py-2 font-medium transition-colors hover:text-accent">
                         <span className={cn("size-2 shrink-0 rounded-full", HORIZON_STYLE[g.horizon].dot)} />
                         <span className="truncate">{g.title}</span>
+                        <span className="shrink-0 text-xs font-medium text-faint">{goalWhen(g)}</span>
                       </Link>
                       <span className="flex shrink-0 items-center gap-2">
                         {touched.has(g.id) && <Chip tone="moss">{touched.get(g.id)} done</Chip>}

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "New habit" };
 
 export default async function NewHabitPage() {
   const { supabase } = await requireUser();
-  const { data } = await supabase.from("daybook_goals").select("id,title,horizon").eq("status", "active").order("title");
+  const { data } = await supabase.from("daybook_goals").select("id,title,horizon,due_date").eq("status", "active").order("title");
   return (
     <div className="mx-auto max-w-xl animate-rise">
       <PageTitle title="New habit" back={{ href: "/goals", label: "Goals" }} />

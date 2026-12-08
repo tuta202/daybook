@@ -8,7 +8,7 @@ import { PLAN_AHEAD_DAYS, addDays, isDay, shortDay, weekdayShort } from "@/lib/d
 import { createClient } from "@/lib/supabase/server";
 import { today } from "@/lib/tz";
 import { HORIZONS } from "@/lib/types";
-import { PARENT_HORIZON } from "@/lib/goals";
+import { PARENT_HORIZON, periodContains, periodLabel, reachedTarget } from "@/lib/goals";
 
 /** `message` is a short confirmation worth showing after the form closes; `at` makes each answer a new object so it can be shown again. */
 export type FormState = { error?: string; ok?: boolean; message?: string; at?: number } | null;
@@ -83,8 +83,14 @@ export async function setFocus(id: string, focus: boolean): Promise<void> {
 export async function moveToToday(id: string): Promise<void> {
   if (!uuid.safeParse(id).success) return;
   const { supabase } = await requireUser();
-  // is_focus is cleared so a carried-over task never trips the 3-a-day limit.
-  await supabase.from("daybook_tasks").update({ day: (await today()).day, is_focus: false }).eq("id", id);
+  const { day } = await today();
+  // A pinned task keeps its pin when today has room for it; otherwise it moves unpinned, so it never trips the 3-a-day limit.
+  const [{ data: task }, { count }] = await Promise.all([
+    supabase.from("daybook_tasks").select("is_focus").eq("id", id).maybeSingle(),
+    supabase.from("daybook_tasks").select("id", { count: "exact", head: true }).eq("day", day).eq("is_focus", true).neq("id", id),
+  ]);
+  if (!task) return;
+  await supabase.from("daybook_tasks").update({ day, is_focus: Boolean(task.is_focus) && (count ?? 0) < 3 }).eq("id", id);
   refresh();
 }
 
@@ -164,12 +170,39 @@ export async function saveGoal(id: string | null, _prev: FormState, form: FormDa
   const g = parsed.data;
 
   if (g.parent_id) {
-    const { data: parent } = await supabase.from("daybook_goals").select("id,horizon,parent_id").eq("id", g.parent_id).maybeSingle();
+    const { data: parent } = await supabase.from("daybook_goals").select("id,horizon,parent_id,due_date").eq("id", g.parent_id).maybeSingle();
     if (!parent) return { error: "That parent goal does not exist." };
     if (PARENT_HORIZON[g.horizon] !== parent.horizon) return { error: `A ${g.horizon} goal can only sit under a ${PARENT_HORIZON[g.horizon] ?? "…"} goal.` };
     if (id && parent.id === id) return { error: "A goal cannot sit under itself." };
+    // A Q1 goal does not belong under the goal for another year: when both have a period, the parent's must cover the child's.
+    if (g.due_date && parent.due_date && !periodContains(parent, g.due_date)) {
+      return { error: `That ${parent.horizon} goal is for ${periodLabel(parent.horizon, parent.due_date)}, not ${periodLabel(g.horizon, g.due_date)}. Pick the one that covers it.` };
+    }
   }
-  const row = { ...g, target_value: g.target_value };
+
+  let existing: { horizon: string; status: string } | null = null;
+  if (id) {
+    const [{ data: me }, { data: kids }] = await Promise.all([
+      supabase.from("daybook_goals").select("horizon,status").eq("id", id).maybeSingle(),
+      supabase.from("daybook_goals").select("horizon,due_date").eq("parent_id", id),
+    ]);
+    if (!me) return { error: "That goal does not exist." };
+    existing = me;
+    const children = kids ?? [];
+    // The levels stack (year > quarter > month > week): a goal that has goals under it cannot move to another level, or be dated
+    // so that they fall outside its period.
+    if (children.length > 0 && me.horizon !== g.horizon) {
+      return { error: "This goal has sub-goals, so its level cannot change. Move or delete them first." };
+    }
+    const outside = g.due_date ? children.filter((c) => c.due_date && !periodContains({ horizon: g.horizon, due_date: g.due_date }, c.due_date)) : [];
+    if (outside.length > 0) {
+      return { error: `${outside.length === 1 ? "A sub-goal falls" : `${outside.length} sub-goals fall`} outside ${periodLabel(g.horizon, g.due_date)}. Change ${outside.length === 1 ? "its" : "their"} period first.` };
+    }
+  }
+
+  // A number to reach that has been reached means the goal is done: nobody should have to say it twice.
+  const finish = reachedTarget(g) && (existing ? existing.status === "active" : true);
+  const row = { ...g, ...(finish ? { status: "done" } : {}) };
   const { error } = id ? await supabase.from("daybook_goals").update(row).eq("id", id) : await supabase.from("daybook_goals").insert(row);
   if (error) return { error: "That did not save. Please try again." };
   refresh();
@@ -179,9 +212,12 @@ export async function saveGoal(id: string | null, _prev: FormState, form: FormDa
 export async function bumpGoal(id: string, delta: number): Promise<void> {
   if (!uuid.safeParse(id).success || !Number.isFinite(delta)) return;
   const { supabase } = await requireUser();
-  const { data } = await supabase.from("daybook_goals").select("current_value").eq("id", id).maybeSingle();
+  const { data } = await supabase.from("daybook_goals").select("current_value,target_value,status").eq("id", id).maybeSingle();
   if (!data) return;
-  await supabase.from("daybook_goals").update({ current_value: Math.max(0, Number(data.current_value) + delta) }).eq("id", id);
+  const current_value = Math.max(0, Number(data.current_value) + delta);
+  // Reaching the number finishes the goal (see saveGoal); taking one off is only offered on goals that are still open.
+  const finish = data.status === "active" && delta > 0 && reachedTarget({ target_value: data.target_value === null ? null : Number(data.target_value), current_value });
+  await supabase.from("daybook_goals").update({ current_value, ...(finish ? { status: "done" } : {}) }).eq("id", id);
   refresh();
 }
 

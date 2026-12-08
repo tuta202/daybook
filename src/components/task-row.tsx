@@ -30,7 +30,7 @@ export function Tick({ done, shape = "circle", muted }: { done: boolean; shape?:
  * One task: tick it, pin it to today's three, or remove it. The tick answers immediately (optimistic) and the server catches up.
  * Pin, move and delete stay plain forms.
  */
-export function TaskRow({ task, goal, canPin, carried }: { task: Task; goal?: { title: string; horizon: Horizon }; canPin: boolean; carried?: boolean }) {
+export function TaskRow({ task, goal, canPin, carried, movable }: { task: Task; goal?: { title: string; horizon: Horizon }; canPin: boolean; carried?: boolean; movable?: boolean }) {
   const [done, setDone] = useOptimistic(Boolean(task.done_at));
 
   return (
@@ -73,6 +73,13 @@ export function TaskRow({ task, goal, canPin, carried }: { task: Task; goal?: { 
 
       {/* Row actions: always there on a touch screen; on a desktop they appear on hover and keyboard focus, and a pinned star stays. */}
       <div className="flex items-center">
+        {movable && !done && (
+          <form action={moveToToday.bind(null, task.id)}>
+            <button type="submit" className={cn(iconButtonClass, "lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100")} aria-label={`Move to today: ${task.title}`} title="Move to today">
+              <Icon name="arrowUp" size={18} />
+            </button>
+          </form>
+        )}
         {!carried && !done && (task.is_focus || canPin) && (
           <form action={setFocus.bind(null, task.id, !task.is_focus)}>
             <button

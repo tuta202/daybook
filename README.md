@@ -2,7 +2,7 @@
 
 Personal goals, one day at a time. Set goals for the year, break them into quarters and months, and each morning pick the (at most) three things that matter today. Works on a phone and on a desktop (installable as an app).
 
-- **Goals**: year › quarter › month › week. Progress comes from a number you set ("12 books") or from the goals underneath. A week goal ends on Sunday unless you pick another day and shows on Today until it is done.
+- **Goals**: year › quarter › month › week. Every goal is for a specific period (2026, Q4 2026, Dec 2026, a given week): you pick it in the form and it is kept as the period's last day in `due_date`, so there is no extra column. A goal can only sit under one whose period covers its own. Progress comes from a number you set ("12 books", and reaching it finishes the goal) or from the goals underneath. A goal whose period is over is flagged until you finish or set it aside; a goal with sub-goals cannot change level or period out from under them. A week goal ends on Sunday unless you pick another day and shows on Today until it is done.
 - **Today**: this week's goals, three focus tasks (pin with the star), other tasks, habits due today. Unfinished tasks of the last week are offered back, never moved on their own. A task can also be planned for tomorrow or a day up to two weeks ahead (*Add a task* → *When?*); those wait under *Coming up* and each day has its own three focus slots.
 - **Habits**: flexible schedules ("3× a week", "weekdays", "Tue/Thu/Sat"), not just "every day".
 - **Look back**: a weekly view of tasks done, week goals reached, habit scores, and goals that did not move.

@@ -8,7 +8,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { SubmitButton } from "@/components/submit-button";
 import { Card, HorizonChip, LinkButton, PageTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { CHILD_HORIZON, HORIZON_LABEL } from "@/lib/goals";
+import { CHILD_HORIZON, goalWhen } from "@/lib/goals";
 import { today } from "@/lib/tz";
 import { GOAL_COLUMNS, type Goal } from "@/lib/types";
 
@@ -33,7 +33,7 @@ export default async function GoalPage({ params }: PageProps<"/goals/[id]">) {
         back={{ href: "/goals", label: "Goals" }}
         kicker={
           <span className="inline-flex items-center gap-2">
-            <HorizonChip horizon={g.horizon} label={HORIZON_LABEL[g.horizon]} />
+            <HorizonChip horizon={g.horizon} label={goalWhen(g)} />
             {g.status !== "active" && <span>{g.status === "done" ? "Finished" : "Set aside"}</span>}
           </span>
         }

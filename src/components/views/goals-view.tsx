@@ -1,18 +1,22 @@
 import Link from "next/link";
-import { bumpGoal } from "@/app/actions";
+import { bumpGoal, setGoalStatus } from "@/app/actions";
 import { Icon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
-import { Card, EmptyState, HORIZON_STYLE, HorizonChip, LinkButton, PageTitle, ProgressRing, pillButtonClass } from "@/components/ui";
+import { Card, Chip, EmptyState, HORIZON_STYLE, HorizonChip, LinkButton, PageTitle, ProgressRing, pillButtonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { shortDay } from "@/lib/dates";
-import { CHILD_HORIZON, HORIZON_LABEL, HORIZON_ORDER, goalProgress, percent } from "@/lib/goals";
+import { CHILD_HORIZON, compareGoals, goalProgress, goalWhen, percent, periodState } from "@/lib/goals";
 import { WEEKDAY_NAMES, describeCadence } from "@/lib/habits";
 import type { Goal, Habit } from "@/lib/types";
 
-const byHorizonThenDue = (a: Goal, b: Goal) => HORIZON_ORDER[a.horizon] - HORIZON_ORDER[b.horizon] || (a.due_date ?? "9").localeCompare(b.due_date ?? "9") || a.title.localeCompare(b.title);
+const byHorizonThenDue = compareGoals;
 
-function GoalNode({ goal, kids, progress, depth }: { goal: Goal; kids: Map<string, Goal[]>; progress: Map<string, number>; depth: number }) {
+function GoalNode({ goal, kids, progress, depth, today }: { goal: Goal; kids: Map<string, Goal[]>; progress: Map<string, number>; depth: number; today: string }) {
   const children = kids.get(goal.id) ?? [];
+  const isDone = goal.status === "done";
+  const doneKids = children.filter((c) => c.status === "done").length;
+  const state = isDone ? "none" : periodState(goal, today);
+  // Every sub-goal is done and there is no number of its own to reach: the goal itself is probably done too.
+  const wrapUp = !isDone && !goal.target_value && children.length > 0 && doneKids === children.length;
   const p = progress.get(goal.id) ?? 0;
   const style = HORIZON_STYLE[goal.horizon];
   const metric = goal.target_value ? `${Number(goal.current_value)} / ${Number(goal.target_value)}${goal.unit ? ` ${goal.unit}` : ""}` : null;
@@ -24,31 +28,42 @@ function GoalNode({ goal, kids, progress, depth }: { goal: Goal; kids: Map<strin
         <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1.5", style.rail)} />
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <HorizonChip horizon={goal.horizon} label={HORIZON_LABEL[goal.horizon]} />
+            <span className="flex flex-wrap items-center gap-1.5">
+              <HorizonChip horizon={goal.horizon} label={goalWhen(goal)} />
+              {isDone && (
+                <Chip tone="moss">
+                  <Icon name="check" size={12} strokeWidth={3} />
+                  Done
+                </Chip>
+              )}
+              {state === "past" && <Chip tone="accent">Period ended</Chip>}
+              {state === "future" && <Chip>Upcoming</Chip>}
+            </span>
             <Link href={`/goals/${goal.id}`} className={cn("mt-2 block break-words font-serif font-semibold leading-snug transition-colors hover:text-accent", top ? "text-xl sm:text-2xl" : "text-lg")} style={{ fontVariationSettings: '"opsz" 48, "SOFT" 50' }}>
               {goal.title}
             </Link>
           </div>
-          <ProgressRing value={p} size={top ? 56 : 48} stroke={top ? 5.5 : 5} tone={goal.status === "done" ? "moss" : goal.horizon} label={`${percent(p)} of ${goal.title}`}>
+          <ProgressRing value={p} size={top ? 56 : 48} stroke={top ? 5.5 : 5} tone={isDone ? "moss" : goal.horizon} label={`${percent(p)} of ${goal.title}`}>
             <span className="text-xs font-bold tabular-nums">{Math.round(p * 100)}<span className="text-[0.5625rem] font-semibold text-faint">%</span></span>
           </ProgressRing>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
           {metric && <span className="font-semibold tabular-nums text-ink">{metric}</span>}
-          {goal.due_date && (
-            <span className="inline-flex items-center gap-1.5">
-              <Icon name="calendar" size={15} className="text-faint" />
-              by {shortDay(goal.due_date)}
-            </span>
-          )}
           {children.length > 0 && (
             <span className="inline-flex items-center gap-1.5">
               <Icon name="flag" size={15} className="text-faint" />
-              {children.length} {children.length === 1 ? "sub-goal" : "sub-goals"}
+              {doneKids > 0 ? `${doneKids} of ${children.length} sub-goals done` : `${children.length} ${children.length === 1 ? "sub-goal" : "sub-goals"}`}
             </span>
           )}
           <span className="ml-auto flex items-center gap-1">
+            {goal.status === "active" && goal.target_value && Number(goal.current_value) > 0 && (
+              <form action={bumpGoal.bind(null, goal.id, -1)}>
+                <SubmitButton raw className={pillButtonClass} aria-label={`Take one off ${goal.title}`}>
+                  −1
+                </SubmitButton>
+              </form>
+            )}
             {goal.status === "active" && goal.target_value && (
               <form action={bumpGoal.bind(null, goal.id, 1)}>
                 <SubmitButton raw className={pillButtonClass} aria-label={`Add one to ${goal.title}`}>
@@ -64,12 +79,21 @@ function GoalNode({ goal, kids, progress, depth }: { goal: Goal; kids: Map<strin
             )}
           </span>
         </div>
+
+        {wrapUp && (
+          <form action={setGoalStatus.bind(null, goal.id, "done")} className="mt-3">
+            <SubmitButton raw className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-moss-soft px-4 text-sm font-semibold text-moss transition-colors hover:brightness-95 active:scale-[0.98] lg:min-h-10">
+              <Icon name="check" size={16} strokeWidth={2.6} />
+              Every sub-goal is done. Mark this done?
+            </SubmitButton>
+          </form>
+        )}
       </div>
 
       {children.length > 0 && (
         <ul className="relative ml-2 mt-2.5 space-y-2.5 border-l-2 border-line-strong/70 pl-3.5 sm:ml-6 sm:pl-5">
           {children.map((c) => (
-            <GoalNode key={c.id} goal={c} kids={kids} progress={progress} depth={depth + 1} />
+            <GoalNode key={c.id} goal={c} kids={kids} progress={progress} depth={depth + 1} today={today} />
           ))}
         </ul>
       )}
@@ -90,15 +114,21 @@ function DayPips({ days }: { days: number[] }) {
   );
 }
 
-export function GoalsView({ goals, habits }: { goals: Goal[]; habits: Habit[] }) {
+export function GoalsView({ goals, habits, today }: { goals: Goal[]; habits: Habit[]; today: string }) {
   const progress = goalProgress(goals);
   const live = goals.filter((g) => g.status === "active");
   const liveIds = new Set(live.map((g) => g.id));
+  // Under an open goal: its open sub-goals and the ones already done (so "2 of 3 done" can be seen); set-aside ones are not shown.
   const kids = new Map<string, Goal[]>();
-  for (const g of live) if (g.parent_id && liveIds.has(g.parent_id)) kids.set(g.parent_id, [...(kids.get(g.parent_id) ?? []), g].sort(byHorizonThenDue));
+  const shownUnder = new Set<string>();
+  for (const g of goals) {
+    if (g.status === "dropped" || !g.parent_id || !liveIds.has(g.parent_id)) continue;
+    kids.set(g.parent_id, [...(kids.get(g.parent_id) ?? []), g].sort(byHorizonThenDue));
+    shownUnder.add(g.id);
+  }
   // A goal whose parent is finished or set aside is shown at the top, so nothing disappears.
   const roots = live.filter((g) => !g.parent_id || !liveIds.has(g.parent_id)).sort(byHorizonThenDue);
-  const closed = goals.filter((g) => g.status !== "active").sort(byHorizonThenDue);
+  const closed = goals.filter((g) => g.status !== "active" && !shownUnder.has(g.id)).sort(byHorizonThenDue);
 
   return (
     <div className="animate-rise">
@@ -125,7 +155,7 @@ export function GoalsView({ goals, habits }: { goals: Goal[]; habits: Habit[] })
       ) : (
         <ul className="space-y-4">
           {roots.map((g) => (
-            <GoalNode key={g.id} goal={g} kids={kids} progress={progress} depth={0} />
+            <GoalNode key={g.id} goal={g} kids={kids} progress={progress} depth={0} today={today} />
           ))}
         </ul>
       )}
@@ -182,7 +212,10 @@ export function GoalsView({ goals, habits }: { goals: Goal[]; habits: Habit[] })
             {closed.map((g) => (
               <li key={g.id}>
                 <Link href={`/goals/${g.id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3 text-sm shadow-card transition-shadow hover:shadow-lift">
-                  <span className={cn("min-w-0 break-words font-medium", g.status === "dropped" && "text-faint line-through")}>{g.title}</span>
+                  <span className="min-w-0">
+                    <span className={cn("block break-words font-medium", g.status === "dropped" && "text-faint line-through")}>{g.title}</span>
+                    <span className="block text-xs text-faint">{goalWhen(g)}</span>
+                  </span>
                   <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", g.status === "done" ? "bg-moss-soft text-moss" : "bg-ink/[0.06] text-muted")}>
                     {g.status === "done" && <Icon name="check" size={12} strokeWidth={3} />}
                     {g.status === "done" ? "Done" : "Set aside"}
