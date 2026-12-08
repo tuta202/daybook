@@ -88,34 +88,6 @@ export async function deleteTask(id: string): Promise<void> {
   refresh();
 }
 
-// ─────────────────────────────── check-in ───────────────────────────────
-export async function saveCheckin(_prev: FormState, form: FormData): Promise<FormState> {
-  const { supabase, userId } = await requireUser();
-  const dayRaw = form.get("day");
-  const day = typeof dayRaw === "string" && isDay(dayRaw) ? dayRaw : (await today()).day;
-  const row: { user_id: string; day: string; intention?: string; reflection?: string; mood?: number | null } = { user_id: userId, day };
-  const intention = form.get("intention");
-  const reflection = form.get("reflection");
-  if (typeof intention === "string") {
-    if (intention.length > 500) return { error: "Keep it under 500 characters." };
-    row.intention = intention.trim();
-  }
-  if (typeof reflection === "string") {
-    if (reflection.length > 1000) return { error: "Keep it under 1000 characters." };
-    row.reflection = reflection.trim();
-  }
-  const mood = form.get("mood");
-  if (typeof mood === "string" && mood !== "") {
-    const m = Number(mood);
-    if (!Number.isInteger(m) || m < 1 || m > 5) return { error: "Pick a mood from 1 to 5." };
-    row.mood = m;
-  }
-  const { error } = await supabase.from("daybook_checkins").upsert(row, { onConflict: "user_id,day" });
-  if (error) return { error: "That did not save. Please try again." };
-  refresh();
-  return { ok: true };
-}
-
 // ─────────────────────────────── habits ───────────────────────────────
 export async function toggleHabit(habitId: string, day: string, done: boolean): Promise<void> {
   if (!uuid.safeParse(habitId).success || !isDay(day)) return;
@@ -162,7 +134,6 @@ export async function archiveHabit(id: string): Promise<void> {
 // ─────────────────────────────── goals ───────────────────────────────
 const goalSchema = z.object({
   title: text(200),
-  note: z.string().trim().max(2000, "Keep the note under 2000 characters."),
   horizon: z.enum(HORIZONS),
   parent_id: z.string().uuid().nullable(),
   target_value: z.coerce.number().positive("The target must be above 0.").nullable(),
@@ -175,7 +146,6 @@ export async function saveGoal(id: string | null, _prev: FormState, form: FormDa
   const { supabase } = await requireUser();
   const parsed = goalSchema.safeParse({
     title: form.get("title"),
-    note: form.get("note") ?? "",
     horizon: form.get("horizon"),
     parent_id: blankToNull(form.get("parent_id")),
     target_value: blankToNull(form.get("target_value")),

@@ -7,7 +7,7 @@ export async function GET() {
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
-  const tables = ["daybook_goals", "daybook_tasks", "daybook_habits", "daybook_habit_logs", "daybook_checkins"] as const;
+  const tables = ["daybook_goals", "daybook_tasks", "daybook_habits", "daybook_habit_logs"] as const;
   const out: Record<string, unknown> = { exported_at: new Date().toISOString() };
   for (const t of tables) {
     const { data: rows, error } = await supabase.from(t).select("*").limit(10000);

@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { toggleHabit } from "@/app/actions";
+import { bumpGoal, setGoalStatus, toggleHabit } from "@/app/actions";
 import { EmptySlot } from "@/components/empty-slot";
-import { IntentionForm, ReflectionForm } from "@/components/checkin-form";
 import { TaskRow } from "@/components/task-row";
 import { Card, Chip, EmptyState, PageTitle, ProgressBar } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { addDays, longDay } from "@/lib/dates";
+import { addDays, longDay, shortDay, weekStart } from "@/lib/dates";
 import { cn } from "@/lib/cn";
-import { goalProgress, percent } from "@/lib/goals";
+import { goalProgress, goalsForWeek, percent } from "@/lib/goals";
 import { describeCadence, habitsFor } from "@/lib/habits";
 import { today } from "@/lib/tz";
-import { GOAL_COLUMNS, HABIT_COLUMNS, TASK_COLUMNS, type Checkin, type Goal, type Habit, type HabitLog, type Task } from "@/lib/types";
+import { GOAL_COLUMNS, HABIT_COLUMNS, TASK_COLUMNS, type Goal, type Habit, type HabitLog, type Task } from "@/lib/types";
 import { weekDays } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Today" };
@@ -23,21 +22,19 @@ export default async function TodayPage() {
   const { day } = await today();
   const week = weekDays(day);
 
-  const [tasksRes, behindRes, goalsRes, habitsRes, logsRes, checkinRes] = await Promise.all([
+  const [tasksRes, behindRes, goalsRes, habitsRes, logsRes] = await Promise.all([
     supabase.from("daybook_tasks").select(TASK_COLUMNS).eq("day", day).order("created_at"),
     // What was left undone in the last week: offered back, never moved on its own.
     supabase.from("daybook_tasks").select(TASK_COLUMNS).lt("day", day).gte("day", addDays(day, -7)).is("done_at", null).order("day", { ascending: false }).limit(20),
     supabase.from("daybook_goals").select(GOAL_COLUMNS),
     supabase.from("daybook_habits").select(HABIT_COLUMNS).is("archived_at", null).order("created_at"),
     supabase.from("daybook_habit_logs").select("habit_id,day").gte("day", week[0]).lte("day", week[6]),
-    supabase.from("daybook_checkins").select("day,intention,reflection,mood").eq("day", day).maybeSingle(),
   ]);
 
   const tasks = (tasksRes.data ?? []) as Task[];
   const behind = (behindRes.data ?? []) as Task[];
   const goals = (goalsRes.data ?? []) as Goal[];
   const habits = habitsFor(day, (habitsRes.data ?? []) as Habit[], (logsRes.data ?? []) as HabitLog[]);
-  const checkin = (checkinRes.data ?? null) as Checkin | null;
 
   const goalById = new Map(goals.map((g) => [g.id, g]));
   const progress = goalProgress(goals);
@@ -47,6 +44,8 @@ export default async function TodayPage() {
   const focusDone = focus.filter((t) => t.done_at).length;
   const serves = [...new Set(tasks.map((t) => t.goal_id).filter((id): id is string => Boolean(id)))].map((id) => goalById.get(id)).filter((g): g is Goal => Boolean(g));
   const habitsOpen = habits.filter((h) => h.state === "open").length;
+  const weekGoals = goalsForWeek(goals, day);
+  const thisWeekStart = weekStart(day);
 
   return (
     <>
@@ -60,12 +59,58 @@ export default async function TodayPage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card className="lg:col-start-1">
-          <IntentionForm day={day} intention={checkin?.intention ?? ""} />
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-xl">This week</h2>
+            <Link href="/goals/new?horizon=week" className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:underline lg:min-h-8">
+              + Week goal
+            </Link>
+          </div>
+          {weekGoals.length === 0 ? (
+            <p className="text-sm text-muted">No goal for this week yet.</p>
+          ) : (
+            <ul className="space-y-3">
+              {weekGoals.map((g) => {
+                const p = progress.get(g.id) ?? 0;
+                const late = g.due_date !== null && g.due_date < thisWeekStart;
+                return (
+                  <li key={g.id}>
+                    <div className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/goals/${g.id}`} className="break-words text-base font-medium hover:text-accent">
+                          {g.title}
+                        </Link>
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-faint">
+                          {g.target_value ? <span className="tabular-nums">{Number(g.current_value)} / {Number(g.target_value)}{g.unit ? ` ${g.unit}` : ""}</span> : null}
+                          {g.due_date && <span>by {shortDay(g.due_date)}</span>}
+                          {late && <Chip tone="accent">from an earlier week</Chip>}
+                        </p>
+                      </div>
+                      {g.target_value ? (
+                        <form action={bumpGoal.bind(null, g.id, 1)}>
+                          <button type="submit" aria-label={`Add one to ${g.title}`} className="min-h-11 rounded-lg border border-line-strong px-3 text-xs font-medium hover:bg-accent-soft lg:min-h-8">
+                            +1
+                          </button>
+                        </form>
+                      ) : null}
+                      <form action={setGoalStatus.bind(null, g.id, "done")}>
+                        <button type="submit" aria-label={`Mark done: ${g.title}`} className="min-h-11 rounded-lg border border-line-strong px-3 text-xs font-medium hover:bg-moss-soft hover:text-moss lg:min-h-8">
+                          Done
+                        </button>
+                      </form>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="flex-1"><ProgressBar value={p} label={g.title} /></div>
+                      <span className="w-9 text-right text-xs tabular-nums text-faint">{percent(p)}</span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Card>
 
         <Card className="lg:col-start-1">
-          <h2 className="mb-1 text-xl">The {FOCUS_SLOTS} that matter</h2>
-          <p className="mb-2 text-sm text-muted">If only these get done, today was a good day.</p>
+          <h2 className="mb-2 text-xl">The {FOCUS_SLOTS} that matter</h2>
           <ul>
             {focus.map((t) => (
               <TaskRow key={t.id} task={t} goalTitle={t.goal_id ? goalById.get(t.goal_id)?.title : undefined} canPin={false} />
@@ -166,14 +211,6 @@ export default async function TodayPage() {
             </ul>
           </Card>
         )}
-
-        <Card className="lg:col-start-1">
-          <div className="mb-2 flex items-center gap-2">
-            <h2 className="text-xl">Evening</h2>
-            {checkin?.reflection && <Chip tone="moss">Written</Chip>}
-          </div>
-          <ReflectionForm day={day} reflection={checkin?.reflection ?? ""} mood={checkin?.mood ?? null} />
-        </Card>
       </div>
     </>
   );

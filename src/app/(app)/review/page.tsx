@@ -3,14 +3,12 @@ import Link from "next/link";
 import { Card, Chip, EmptyState, PageTitle, ProgressBar } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { addDays, isDay, shortDay, weekDays, weekStart, weekdayShort } from "@/lib/dates";
-import { goalProgress, percent } from "@/lib/goals";
+import { ancestry, goalProgress, percent, weekGoalsOf } from "@/lib/goals";
 import { weekScore } from "@/lib/habits";
 import { today } from "@/lib/tz";
-import { GOAL_COLUMNS, HABIT_COLUMNS, type Checkin, type Goal, type Habit, type HabitLog, type Task } from "@/lib/types";
+import { GOAL_COLUMNS, HABIT_COLUMNS, type Goal, type Habit, type HabitLog, type Task } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Review" };
-
-const MOOD = ["", "Rough", "Low", "Okay", "Good", "Great"];
 
 export default async function ReviewPage({ searchParams }: PageProps<"/review">) {
   const { supabase } = await requireUser();
@@ -22,18 +20,16 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
   const end = days[6];
   const isThisWeek = start === weekStart(todayDay);
 
-  const [tasksRes, goalsRes, habitsRes, logsRes, checkinsRes] = await Promise.all([
+  const [tasksRes, goalsRes, habitsRes, logsRes] = await Promise.all([
     supabase.from("daybook_tasks").select("id,goal_id,title,day,is_focus,done_at").gte("day", start).lte("day", end),
     supabase.from("daybook_goals").select(GOAL_COLUMNS),
     supabase.from("daybook_habits").select(HABIT_COLUMNS).is("archived_at", null).order("created_at"),
     supabase.from("daybook_habit_logs").select("habit_id,day").gte("day", start).lte("day", end),
-    supabase.from("daybook_checkins").select("day,intention,reflection,mood").gte("day", start).lte("day", end).order("day"),
   ]);
   const tasks = (tasksRes.data ?? []) as Task[];
   const goals = (goalsRes.data ?? []) as Goal[];
   const habits = (habitsRes.data ?? []) as Habit[];
   const logs = (logsRes.data ?? []) as HabitLog[];
-  const checkins = (checkinsRes.data ?? []) as Checkin[];
 
   const perDay = days.map((d) => {
     const mine = tasks.filter((t) => t.day === d);
@@ -49,7 +45,13 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
   // Which goals the week's finished tasks pushed forward.
   const touched = new Map<string, number>();
   for (const t of tasks) if (t.done_at && t.goal_id) touched.set(t.goal_id, (touched.get(t.goal_id) ?? 0) + 1);
-  const forgotten = active.filter((g) => g.horizon !== "year" && !touched.has(g.id));
+  const weekGoals = weekGoalsOf(goals, start);
+  const weekReached = weekGoals.filter((g) => g.status === "done").length;
+  // A goal also "moved" when a week goal under it was reached this week, however far down it sits.
+  const moved = new Set(touched.keys());
+  const byId = new Map(goals.map((g) => [g.id, g]));
+  for (const g of weekGoals) if (g.status === "done") for (const a of ancestry(g, byId)) moved.add(a.id);
+  const forgotten = active.filter((g) => g.horizon !== "year" && g.horizon !== "week" && !moved.has(g.id));
 
   return (
     <>
@@ -87,6 +89,33 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
           <p className="mt-3 text-xs text-faint">Green is done, grey was planned and not finished.</p>
         </Card>
 
+        <Card className="lg:col-span-2">
+          <h2 className="mb-1 text-xl">
+            Week goals
+            {weekGoals.length > 0 && <span className="text-muted"> · {weekReached} of {weekGoals.length} reached</span>}
+          </h2>
+          {weekGoals.length === 0 ? (
+            <EmptyState title="No week goals for this week">
+              Set one on <Link href="/goals/new?horizon=week" className="text-accent underline">Goals</Link> and it shows up here.
+            </EmptyState>
+          ) : (
+            <ul className="mt-2 space-y-3">
+              {weekGoals.map((g) => (
+                <li key={g.id}>
+                  <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
+                    <Link href={`/goals/${g.id}`} className="min-w-0 break-words hover:text-accent">{g.title}</Link>
+                    <span className="flex items-center gap-2">
+                      <Chip tone={g.status === "done" ? "moss" : "neutral"}>{g.status === "done" ? "Reached" : "Not yet"}</Chip>
+                      <span className="tabular-nums text-muted">{percent(progress.get(g.id) ?? 0)}</span>
+                    </span>
+                  </div>
+                  <ProgressBar value={progress.get(g.id) ?? 0} label={g.title} tone={g.status === "done" ? "moss" : "accent"} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
         <Card>
           <h2 className="mb-2 text-xl">Habits</h2>
           {habits.length === 0 ? (
@@ -115,7 +144,7 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
             <EmptyState title="No goals yet" />
           ) : (
             <ul className="space-y-3">
-              {active.filter((g) => g.horizon !== "month" || touched.has(g.id)).sort((a, b) => (touched.get(b.id) ?? 0) - (touched.get(a.id) ?? 0)).slice(0, 8).map((g) => (
+              {active.filter((g) => g.horizon === "year" || g.horizon === "quarter" || moved.has(g.id)).sort((a, b) => (touched.get(b.id) ?? 0) - (touched.get(a.id) ?? 0)).slice(0, 8).map((g) => (
                 <li key={g.id}>
                   <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
                     <Link href={`/goals/${g.id}`} className="min-w-0 truncate hover:text-accent">{g.title}</Link>
@@ -134,26 +163,6 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
               Nothing moved this week for: {forgotten.slice(0, 3).map((g) => g.title).join(", ")}
               {forgotten.length > 3 ? ` and ${forgotten.length - 3} more` : ""}.
             </p>
-          )}
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <h2 className="mb-2 text-xl">What you wrote</h2>
-          {checkins.filter((c) => c.intention || c.reflection).length === 0 ? (
-            <EmptyState title="Nothing written this week">The morning and evening notes on Today show up here.</EmptyState>
-          ) : (
-            <ul className="space-y-4">
-              {checkins.filter((c) => c.intention || c.reflection).map((c) => (
-                <li key={c.day} className="border-b border-line pb-3 last:border-b-0 last:pb-0">
-                  <p className="mb-1 flex items-center gap-2 text-sm font-medium">
-                    {weekdayShort(c.day)} {shortDay(c.day)}
-                    {c.mood && <Chip>{MOOD[c.mood]}</Chip>}
-                  </p>
-                  {c.intention && <p className="whitespace-pre-wrap break-words text-sm"><span className="text-faint">Morning · </span>{c.intention}</p>}
-                  {c.reflection && <p className="mt-1 whitespace-pre-wrap break-words text-sm"><span className="text-faint">Evening · </span>{c.reflection}</p>}
-                </li>
-              ))}
-            </ul>
           )}
         </Card>
       </div>

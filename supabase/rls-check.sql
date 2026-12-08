@@ -1,4 +1,4 @@
--- Isolation check for the Daybook tables. Run against a database that has the migration applied:
+-- Isolation check for the Daybook tables. Run against a database that has all three migrations applied:
 --   docker exec -i supabase_db_cloud-cert-prep psql -U postgres -v ON_ERROR_STOP=1 < supabase/rls-check.sql
 -- It makes two throw-away users, acts as the second one and tries to reach the first one's data. Everything is rolled back at the end.
 -- Every line printed "PASS"; a failed expectation raises an error and stops the script.
@@ -14,7 +14,6 @@ select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-0000000
 insert into daybook_goals (id, horizon, title) values ('a1000000-0000-4000-8000-000000000001', 'year', 'A goal');
 insert into daybook_habits (id, title) values ('a2000000-0000-4000-8000-000000000002', 'A habit');
 insert into daybook_tasks (title, day) values ('A task', '2026-12-08');
-insert into daybook_checkins (day, intention) values ('2026-12-08', 'A intention');
 
 -- now act as B
 select set_config('request.jwt.claims', '{"sub":"b0000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
@@ -25,7 +24,6 @@ begin
   select count(*) into n from daybook_goals;    assert n = 0, 'B sees A goals';       raise notice 'PASS goals hidden';
   select count(*) into n from daybook_tasks;    assert n = 0, 'B sees A tasks';       raise notice 'PASS tasks hidden';
   select count(*) into n from daybook_habits;   assert n = 0, 'B sees A habits';      raise notice 'PASS habits hidden';
-  select count(*) into n from daybook_checkins; assert n = 0, 'B sees A checkins';    raise notice 'PASS checkins hidden';
 
   update daybook_goals set title = 'hacked' where id = 'a1000000-0000-4000-8000-000000000001';
   get diagnostics n = row_count;                assert n = 0, 'B updated an A goal';  raise notice 'PASS cannot update another goal';
@@ -56,6 +54,13 @@ begin
     insert into daybook_habit_logs (habit_id, day) values ('a2000000-0000-4000-8000-000000000002', '2026-12-08');
     raise exception 'B logged A habit';
   exception when insufficient_privilege then raise notice 'PASS cannot log another person''s habit'; end;
+
+  insert into daybook_goals (horizon, title) values ('week', 'a week goal of B');
+  raise notice 'PASS week level accepted (needs 20261208000200)';
+  begin
+    insert into daybook_goals (horizon, title) values ('day', 'x');
+    raise exception 'unknown level accepted';
+  exception when check_violation then raise notice 'PASS unknown level refused'; end;
 
   begin
     insert into daybook_goals (horizon, title, current_value) values ('year', 'x', -1);

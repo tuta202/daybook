@@ -5,14 +5,13 @@ import { Card, Chip, EmptyState, LinkButton, PageTitle, ProgressBar } from "@/co
 import { requireUser } from "@/lib/auth";
 import { shortDay } from "@/lib/dates";
 import { cn } from "@/lib/cn";
-import { HORIZON_LABEL, goalProgress, percent } from "@/lib/goals";
+import { CHILD_HORIZON, HORIZON_LABEL, HORIZON_ORDER, goalProgress, percent } from "@/lib/goals";
 import { describeCadence } from "@/lib/habits";
 import { GOAL_COLUMNS, HABIT_COLUMNS, type Goal, type Habit } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Goals" };
 
-const ORDER = { year: 0, quarter: 1, month: 2 } as const;
-const byHorizonThenDue = (a: Goal, b: Goal) => ORDER[a.horizon] - ORDER[b.horizon] || (a.due_date ?? "9").localeCompare(b.due_date ?? "9") || a.title.localeCompare(b.title);
+const byHorizonThenDue = (a: Goal, b: Goal) => HORIZON_ORDER[a.horizon] - HORIZON_ORDER[b.horizon] || (a.due_date ?? "9").localeCompare(b.due_date ?? "9") || a.title.localeCompare(b.title);
 
 function GoalNode({ goal, kids, progress, depth }: { goal: Goal; kids: Map<string, Goal[]>; progress: Map<string, number>; depth: number }) {
   const children = kids.get(goal.id) ?? [];
@@ -41,7 +40,7 @@ function GoalNode({ goal, kids, progress, depth }: { goal: Goal; kids: Map<strin
               </button>
             </form>
           )}
-          {goal.status === "active" && goal.horizon !== "month" && (
+          {goal.status === "active" && CHILD_HORIZON[goal.horizon] && (
             <Link href={`/goals/new?parent=${goal.id}`} className="inline-flex min-h-11 items-center text-xs font-medium text-accent hover:underline lg:min-h-7">
               + Sub-goal
             </Link>

@@ -1,18 +1,19 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { saveGoal, type FormState } from "@/app/actions";
 import { Button, Field, LinkButton, inputClass } from "@/components/ui";
 import { HORIZON_LABEL, PARENT_HORIZON } from "@/lib/goals";
 import { HORIZONS, type Goal, type Horizon } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
 
-type Initial = Pick<Goal, "title" | "note" | "horizon" | "parent_id" | "target_value" | "current_value" | "unit" | "due_date">;
+type Initial = Pick<Goal, "title" | "horizon" | "parent_id" | "target_value" | "current_value" | "unit" | "due_date">;
 
-export function GoalForm({ id, initial, candidates }: { id: string | null; initial: Initial; candidates: Pick<Goal, "id" | "title" | "horizon">[] }) {
+export function GoalForm({ id, initial, candidates, weekEnd }: { id: string | null; initial: Initial; candidates: Pick<Goal, "id" | "title" | "horizon">[]; weekEnd: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveGoal.bind(null, id), null);
   const submit = useSubmit(action);
   const [horizon, setHorizon] = useState<Horizon>(initial.horizon);
+  const dueRef = useRef<HTMLInputElement>(null);
   const wanted = PARENT_HORIZON[horizon];
   const parents = candidates.filter((c) => c.horizon === wanted && c.id !== id);
 
@@ -23,8 +24,13 @@ export function GoalForm({ id, initial, candidates }: { id: string | null; initi
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="How far ahead?" hint="Years hold quarters, quarters hold months.">
-          <select name="horizon" value={horizon} onChange={(e) => setHorizon(e.target.value as Horizon)} className={inputClass}>
+        <Field label="How far ahead?" hint="Years hold quarters, quarters hold months, months hold weeks.">
+          <select name="horizon" value={horizon} onChange={(e) => {
+              const next = e.target.value as Horizon;
+              setHorizon(next);
+              // A week goal ends this Sunday unless you pick another day; only fill the date when it is still empty.
+              if (next === "week" && dueRef.current && !dueRef.current.value) dueRef.current.value = weekEnd;
+            }} className={inputClass}>
             {HORIZONS.map((h) => (
               <option key={h} value={h}>
                 {HORIZON_LABEL[h]}
@@ -61,11 +67,8 @@ export function GoalForm({ id, initial, candidates }: { id: string | null; initi
         </div>
       </fieldset>
 
-      <Field label="Aim to finish by">
-        <input name="due_date" type="date" defaultValue={initial.due_date ?? ""} className={inputClass} />
-      </Field>
-      <Field label="Why does it matter? (optional)">
-        <textarea name="note" rows={3} maxLength={2000} defaultValue={initial.note} className="ruled w-full resize-y rounded-lg border border-line-strong bg-card px-3 text-base lg:text-sm" />
+      <Field label="Aim to finish by" hint={horizon === "week" ? "A week goal shows on Today until this date." : undefined}>
+        <input ref={dueRef} name="due_date" type="date" defaultValue={initial.due_date ?? ""} className={inputClass} />
       </Field>
 
       {state?.error && (

@@ -4,6 +4,8 @@ import { deleteGoal, setGoalStatus } from "@/app/actions";
 import { GoalForm } from "@/components/goal-form";
 import { Button, Card, LinkButton, PageTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { CHILD_HORIZON, weekEnd } from "@/lib/goals";
+import { today } from "@/lib/tz";
 import { GOAL_COLUMNS, type Goal } from "@/lib/types";
 import { z } from "zod";
 
@@ -13,9 +15,10 @@ export default async function GoalPage({ params }: PageProps<"/goals/[id]">) {
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const { supabase } = await requireUser();
-  const [{ data: goal }, { data: all }] = await Promise.all([
+  const [{ data: goal }, { data: all }, { day }] = await Promise.all([
     supabase.from("daybook_goals").select(GOAL_COLUMNS).eq("id", id).maybeSingle(),
     supabase.from("daybook_goals").select(GOAL_COLUMNS).eq("status", "active"),
+    today(),
   ]);
   if (!goal) notFound();
   const g = goal as Goal;
@@ -23,10 +26,10 @@ export default async function GoalPage({ params }: PageProps<"/goals/[id]">) {
   return (
     <div className="mx-auto max-w-xl space-y-5">
       <PageTitle title="Edit goal" kicker={g.status === "active" ? "Goals" : g.status === "done" ? "Finished" : "Set aside"}>
-        {g.horizon !== "month" && <LinkButton href={`/goals/new?parent=${g.id}`}>Add a sub-goal</LinkButton>}
+        {CHILD_HORIZON[g.horizon] && <LinkButton href={`/goals/new?parent=${g.id}`}>Add a sub-goal</LinkButton>}
       </PageTitle>
       <Card>
-        <GoalForm id={g.id} candidates={(all ?? []) as Goal[]} initial={g} />
+        <GoalForm id={g.id} candidates={(all ?? []) as Goal[]} initial={g} weekEnd={weekEnd(day)} />
       </Card>
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">

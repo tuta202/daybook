@@ -2,10 +2,10 @@
 
 Personal goals, one day at a time. Set goals for the year, break them into quarters and months, and each morning pick the (at most) three things that matter today. Works on a phone and on a desktop (installable as an app).
 
-- **Goals**: year › quarter › month. Progress comes from a number you set ("12 books") or from the goals underneath.
-- **Today**: a morning intention, three focus tasks, other tasks, habits due today, an evening note and mood. Unfinished tasks of the last week are offered back, never moved on their own.
+- **Goals**: year › quarter › month › week. Progress comes from a number you set ("12 books") or from the goals underneath. A week goal ends on Sunday unless you pick another day and shows on Today until it is done.
+- **Today**: this week's goals, three focus tasks (pin with the star), other tasks, habits due today. Unfinished tasks of the last week are offered back, never moved on their own.
 - **Habits**: flexible schedules ("3× a week", "weekdays", "Tue/Thu/Sat"), not just "every day".
-- **Look back**: a weekly view of tasks done, habit scores, goals that did not move, and what you wrote.
+- **Look back**: a weekly view of tasks done, week goals reached, habit scores, and goals that did not move.
 - **Your data**: *Review* → download everything as JSON.
 
 ## Stack
@@ -21,10 +21,10 @@ Accounts are the same as CloudCert Prep's (`auth.users`). Consequences:
 - **No sign-up screen.** CloudCert's admin creates accounts (or use the Supabase dashboard). Anyone who signs in to Daybook also appears in CloudCert's user list and gets an empty CloudCert profile (its `on_auth_user_created` trigger); they get no exam access.
 - **Tables are prefixed `daybook_`** in `public`, so nothing collides with CloudCert's tables and no API setting (exposed schemas) has to change.
 - **Apply the migration by hand, not with `supabase db push`.** `db push` compares the migration history with one repo's folder and would refuse the other's.
-  - Cloud: paste `supabase/migrations/20261208000100_daybook.sql` into the Supabase SQL Editor. It only adds tables and functions, so apply it **before** deploying code that uses it.
-  - Local (CloudCert's stack on port 54321): `docker exec -i supabase_db_cloud-cert-prep psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261208000100_daybook.sql`. A `supabase db reset` in cloud-cert-prep wipes these tables: apply again.
+  - Cloud: paste each file of `supabase/migrations/` into the Supabase SQL Editor, in file-name order, once each (`…000100_daybook.sql`, `…000200_daybook_week_goals.sql`, `…000300_drop_checkins.sql`). The first two only add or widen things: apply them **before** deploying code that uses them. The third **deletes** a table the old code still reads: apply it **after** the new code is live.
+  - Local (CloudCert's stack on port 54321): `docker exec -i supabase_db_cloud-cert-prep psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/<file>.sql`, again in order. A `supabase db reset` in cloud-cert-prep wipes these tables: apply again.
 - **Auth settings** (Site URL, redirect URLs, "allow new users to sign up") belong to the one project and are CloudCert's. Daybook only uses email + password, so it needs none of them; if you add password reset, add this app's URL to the redirect list.
-- **Security check:** `docker exec -i supabase_db_cloud-cert-prep psql -U postgres -v ON_ERROR_STOP=1 < supabase/rls-check.sql` tries to read and write one person's data as another (15 expectations, rolled back). Run it after any change to policies or grants.
+- **Security check:** `docker exec -i supabase_db_cloud-cert-prep psql -U postgres -v ON_ERROR_STOP=1 < supabase/rls-check.sql` tries to read and write one person's data as another (16 expectations, rolled back; needs all three migrations). Run it after any change to policies or grants.
 
 ## Develop
 
@@ -32,7 +32,7 @@ Accounts are the same as CloudCert Prep's (`auth.users`). Consequences:
 cp .env.example .env.local   # point it at the shared Supabase project (local: http://127.0.0.1:54321)
 npm install
 npm run dev                  # http://localhost:3100
-npm test                     # pure logic: dates, goal progress, habit schedules
+npm test                     # pure logic: dates, goal progress, week goals, habit schedules
 npm run lint && npx tsc --noEmit && npm run build
 ```
 

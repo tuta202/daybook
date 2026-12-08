@@ -1,8 +1,32 @@
+import { addDays, weekStart } from "./dates";
 import type { Goal, Horizon } from "./types";
 
-export const HORIZON_LABEL: Record<Horizon, string> = { year: "Year", quarter: "Quarter", month: "Month" };
+export const HORIZON_LABEL: Record<Horizon, string> = { year: "Year", quarter: "Quarter", month: "Month", week: "Week" };
 /** What a goal of this horizon may hang under. */
-export const PARENT_HORIZON: Record<Horizon, Horizon | null> = { year: null, quarter: "year", month: "quarter" };
+export const PARENT_HORIZON: Record<Horizon, Horizon | null> = { year: null, quarter: "year", month: "quarter", week: "month" };
+/** The level below a horizon (what "+ Sub-goal" creates); null at the bottom. */
+export const CHILD_HORIZON: Record<Horizon, Horizon | null> = { year: "quarter", quarter: "month", month: "week", week: null };
+export const HORIZON_ORDER: Record<Horizon, number> = { year: 0, quarter: 1, month: 2, week: 3 };
+
+/** Sunday of the week that contains `day`: where a week goal ends unless you choose otherwise. */
+export const weekEnd = (day: string) => addDays(weekStart(day), 6);
+
+/**
+ * The week goals to look at in the week of `day`: active ones that end this week or earlier (an unfinished one from last week stays
+ * until you finish or set it aside), and ones without a date. Later weeks stay out of the way until their week comes.
+ */
+export function goalsForWeek(goals: Goal[], day: string): Goal[] {
+  const end = weekEnd(day);
+  return goals
+    .filter((g) => g.horizon === "week" && g.status === "active" && (!g.due_date || g.due_date <= end))
+    .sort((a, b) => (a.due_date ?? "9").localeCompare(b.due_date ?? "9") || a.title.localeCompare(b.title));
+}
+
+/** Week goals that belong to the week starting `start` (by their end date), whatever their state: what a weekly review looks at. */
+export function weekGoalsOf(goals: Goal[], start: string): Goal[] {
+  const end = addDays(start, 6);
+  return goals.filter((g) => g.horizon === "week" && g.status !== "dropped" && g.due_date !== null && g.due_date >= start && g.due_date <= end);
+}
 
 /** Progress 0..1 of every goal. A number to reach wins; otherwise the average of the goals below it (dropped ones ignored). */
 export function goalProgress(goals: Goal[]): Map<string, number> {

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { goalProgress } from "@/lib/goals";
+import { CHILD_HORIZON, PARENT_HORIZON, goalProgress, goalsForWeek, weekEnd, weekGoalsOf } from "@/lib/goals";
+import { HORIZONS } from "@/lib/types";
 import { describeCadence, habitsFor, weekScore } from "@/lib/habits";
 import type { Goal, Habit } from "@/lib/types";
 
 const goal = (o: Partial<Goal> & { id: string }): Goal => ({
-  parent_id: null, horizon: "month", title: o.id, note: "", target_value: null, current_value: 0, unit: "", due_date: null, status: "active", ...o,
+  parent_id: null, horizon: "month", title: o.id, target_value: null, current_value: 0, unit: "", due_date: null, status: "active", ...o,
 });
 
 describe("goalProgress", () => {
@@ -49,5 +50,49 @@ describe("habits", () => {
     const s = weekScore(habit({}), [{ habit_id: "h", day: "2026-12-06" }, { habit_id: "h", day: "2026-12-07" }], "2026-12-09");
     expect(s.done).toBe(1);
     expect(s.ratio).toBeCloseTo(1 / 3);
+  });
+});
+
+describe("week goals", () => {
+  const wk = (id: string, due: string | null, o: Partial<Goal> = {}) => goal({ id, horizon: "week", due_date: due, ...o });
+
+  it("keeps the level tables consistent: a child's parent is the level above", () => {
+    for (const h of HORIZONS) {
+      const child = CHILD_HORIZON[h];
+      if (child) expect(PARENT_HORIZON[child]).toBe(h);
+      const parent = PARENT_HORIZON[h];
+      if (parent) expect(CHILD_HORIZON[parent]).toBe(h);
+    }
+    expect(PARENT_HORIZON.week).toBe("month");
+    expect(CHILD_HORIZON.week).toBeNull();
+  });
+
+  it("a week ends on Sunday", () => {
+    expect(weekEnd("2026-12-08")).toBe("2026-12-13"); // Tuesday -> Sunday
+    expect(weekEnd("2026-12-13")).toBe("2026-12-13");
+    expect(weekEnd("2026-12-14")).toBe("2026-12-20");
+  });
+
+  it("shows this week's goals, undated ones and unfinished ones from earlier, not later weeks", () => {
+    const goals = [
+      wk("this", "2026-12-13"),
+      wk("earlier", "2026-12-06"),
+      wk("undated", null),
+      wk("later", "2026-12-20"),
+      wk("done", "2026-12-13", { status: "done" }),
+      wk("dropped", "2026-12-13", { status: "dropped" }),
+      goal({ id: "month", due_date: "2026-12-13" }),
+    ];
+    expect(goalsForWeek(goals, "2026-12-09").map((g) => g.id)).toEqual(["earlier", "this", "undated"]);
+  });
+
+  it("reviews a week by end date, including reached ones, excluding set-aside ones", () => {
+    const goals = [wk("a", "2026-12-13"), wk("b", "2026-12-07", { status: "done" }), wk("c", "2026-12-14"), wk("d", "2026-12-10", { status: "dropped" }), wk("e", null)];
+    expect(weekGoalsOf(goals, "2026-12-07").map((g) => g.id).sort()).toEqual(["a", "b"]);
+  });
+
+  it("rolls week goals up into their month", () => {
+    const p = goalProgress([goal({ id: "m" }), wk("w1", "2026-12-06", { parent_id: "m", status: "done" }), wk("w2", "2026-12-13", { parent_id: "m" })]);
+    expect(p.get("m")).toBe(0.5);
   });
 });

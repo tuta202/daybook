@@ -1,4 +1,4 @@
-export const HORIZONS = ["year", "quarter", "month"] as const;
+export const HORIZONS = ["year", "quarter", "month", "week"] as const;
 export type Horizon = (typeof HORIZONS)[number];
 export type GoalStatus = "active" | "done" | "dropped";
 
@@ -7,7 +7,6 @@ export type Goal = {
   parent_id: string | null;
   horizon: Horizon;
   title: string;
-  note: string;
   target_value: number | null;
   current_value: number;
   unit: string;
@@ -35,8 +34,6 @@ export type Habit = {
 
 export type HabitLog = { habit_id: string; day: string };
 
-export type Checkin = { day: string; intention: string; reflection: string; mood: number | null };
-
-export const GOAL_COLUMNS = "id,parent_id,horizon,title,note,target_value,current_value,unit,due_date,status";
+export const GOAL_COLUMNS = "id,parent_id,horizon,title,target_value,current_value,unit,due_date,status";
 export const TASK_COLUMNS = "id,goal_id,title,day,is_focus,done_at";
 export const HABIT_COLUMNS = "id,goal_id,title,per_week,days,archived_at";
