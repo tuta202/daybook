@@ -1,0 +1,54 @@
+name: Security check
+
+# supabase/rls-check.sql against a throw-away Postgres with every Daybook migration applied: two made-up people, the second
+# tries to read and change the first one's data. It needs no secrets and only exists on this runner for the length of the job.
+# Locally Daybook shares cloud-cert-prep's stack; here `supabase init` makes a stack of its own, so this repo needs no config for it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/security.yml"
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/security.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rls:
+    name: RLS isolation check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up the Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Start Postgres and apply every migration
+        run: |
+          supabase init < /dev/null
+          supabase db start
+
+      - name: RLS isolation check
+        run: |
+          set -euo pipefail
+          db=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$db" psql -U postgres -v ON_ERROR_STOP=1 -q < supabase/rls-check.sql
+
+      - name: Show the database log when it failed
+        if: failure()
+        run: |
+          for c in $(docker ps --format '{{.Names}}' | grep '^supabase_db_'); do docker logs --tail 80 "$c" || true; done
