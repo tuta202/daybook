@@ -4,11 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { PLAN_AHEAD_DAYS, addDays, isDay, shortDay, weekdayShort } from "@/lib/dates";
+import { PLAN_AHEAD_DAYS, addDays, isDay } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { today } from "@/lib/tz";
 import { HORIZONS } from "@/lib/types";
 import { PARENT_HORIZON, periodContains, periodLabel, reachedTarget } from "@/lib/goals";
+import { dayWords, planMove } from "@/lib/tasks";
 
 /** `message` is a short confirmation worth showing after the form closes; `at` makes each answer a new object so it can be shown again. */
 export type FormState = { error?: string; ok?: boolean; message?: string; at?: number } | null;
@@ -18,16 +19,19 @@ const text = (max: number) => z.string().trim().min(1, "Please write something."
 const blankToNull = (v: FormDataEntryValue | null) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
 const firstIssue = (e: z.ZodError) => e.issues[0]?.message ?? "Something is not right.";
 
-const FOCUS_LIMIT = 3;
-
 function friendly(message: string, when = "today"): string {
   if (message.includes("at most 3 focus")) return `You already have 3 focus tasks ${when}. Finish or unpin one first.`;
   return "That did not save. Please try again.";
 }
 
+/** Only the Today screen shows the order of tasks, so a reorder refreshes just that. */
+function refreshToday() {
+  revalidatePath("/today");
+}
+
 /** Refreshes every screen that shows tasks, goals or habits. */
 function refresh() {
-  revalidatePath("/today");
+  refreshToday();
   revalidatePath("/goals");
   revalidatePath("/review");
 }
@@ -63,8 +67,7 @@ export async function addTask(_prev: FormState, form: FormData): Promise<FormSta
   const { error } = await supabase.from("daybook_tasks").insert({ title: title.data, goal_id: goalRaw, day, is_focus: form.get("is_focus") === "on" });
   if (error) return { error: friendly(error.message, day === todayDay ? "today" : "for that day") };
   refresh();
-  const where = day === addDays(todayDay, 1) ? "tomorrow" : `${weekdayShort(day)} ${shortDay(day)}`;
-  return { ok: true, at: Date.now(), message: day === todayDay ? undefined : `Added for ${where}` };
+  return { ok: true, at: Date.now(), message: day === todayDay ? undefined : `Added for ${dayWords(day, todayDay)}` };
 }
 
 export async function toggleTask(id: string, done: boolean): Promise<void> {
@@ -82,58 +85,50 @@ export async function setFocus(id: string, focus: boolean): Promise<void> {
   refresh();
 }
 
-/** A day as people say it: "today", "tomorrow", or "Fri 12 Dec". */
-function dayWords(day: string, todayDay: string): string {
-  if (day === todayDay) return "today";
-  if (day === addDays(todayDay, 1)) return "tomorrow";
-  return `${weekdayShort(day)} ${shortDay(day)}`;
-}
-
-export type MoveResult = { ok: boolean; message: string };
+export type TaskResult = { ok: boolean; message: string };
 
 /**
- * Plans an open task for another day: today, tomorrow or anything inside the planning window (never the past, never a finished task:
- * a done task belongs to the day it was done, the week strip and the review count it there). It lands at the end of that day's list.
- * A pinned task keeps its pin when the new day has room for it; otherwise it moves unpinned, so it never trips the 3-a-day limit.
+ * Plans an open task for another day: today, tomorrow or anything inside the planning window (the rules are in `planMove`).
+ * It lands at the end of that day's list.
  */
-export async function moveTask(id: string, day: string): Promise<MoveResult> {
+export async function moveTask(id: string, day: string): Promise<TaskResult> {
   if (!uuid.safeParse(id).success || !isDay(day)) return { ok: false, message: "Pick a valid day." };
   const { supabase } = await requireUser();
-  const { day: todayDay } = await today();
-  if (day < todayDay) return { ok: false, message: "That day has already passed." };
-  if (day > addDays(todayDay, PLAN_AHEAD_DAYS)) return { ok: false, message: "You can plan up to two weeks ahead." };
-  const { data: task } = await supabase.from("daybook_tasks").select("day,is_focus,done_at").eq("id", id).maybeSingle();
-  if (!task) return { ok: false, message: "That task is gone." };
-  if (task.done_at) return { ok: false, message: "A finished task stays on the day it was done." };
-  if (task.day === day) return { ok: true, message: `Already planned for ${dayWords(day, todayDay)}.` };
-  const { count } = await supabase.from("daybook_tasks").select("id", { count: "exact", head: true }).eq("day", day).eq("is_focus", true).neq("id", id);
-  const keepPin = Boolean(task.is_focus) && (count ?? 0) < FOCUS_LIMIT;
-  const { error } = await supabase.from("daybook_tasks").update({ day, is_focus: keepPin }).eq("id", id);
+  // None of these needs another's answer.
+  const [{ day: todayDay }, { data: task }, { count }] = await Promise.all([
+    today(),
+    supabase.from("daybook_tasks").select("day,is_focus,done_at").eq("id", id).maybeSingle(),
+    supabase.from("daybook_tasks").select("id", { count: "exact", head: true }).eq("day", day).eq("is_focus", true).neq("id", id),
+  ]);
+  const plan = planMove({ task, to: day, today: todayDay, pinnedThere: count ?? 0 });
+  if (!plan.ok || plan.same) return plan;
+  const { error } = await supabase.from("daybook_tasks").update({ day, is_focus: plan.keepPin }).eq("id", id);
   if (error) return { ok: false, message: friendly(error.message, dayWords(day, todayDay)) };
   refresh();
-  const dropped = Boolean(task.is_focus) && !keepPin;
-  return { ok: true, message: `Moved to ${dayWords(day, todayDay)}${dropped ? ` · unpinned, ${dayWords(day, todayDay)} already has ${FOCUS_LIMIT} that matter` : ""}` };
+  return { ok: true, message: plan.message };
 }
 
 /**
  * Saves a new order for the tasks of one day. `ids` is the list as it now looks on screen (the pinned ones, or the rest); they swap
  * places among themselves and the tasks that are not in the list keep theirs. Ids that are not the person's are ignored by the database.
  */
-export async function reorderTasks(day: string, ids: string[]): Promise<MoveResult> {
+export async function reorderTasks(day: string, ids: string[]): Promise<TaskResult> {
   const list = [...new Set(ids)];
   if (!isDay(day) || list.length < 2 || list.length > 100 || !list.every((id) => uuid.safeParse(id).success)) return { ok: false, message: "That did not save." };
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("daybook_reorder_tasks", { p_day: day, p_ids: list });
   if (error) return { ok: false, message: "The new order did not save. Please try again." };
-  refresh();
+  refreshToday();
   return { ok: true, message: "" };
 }
 
-export async function deleteTask(id: string): Promise<void> {
-  if (!uuid.safeParse(id).success) return;
+export async function deleteTask(id: string): Promise<TaskResult> {
+  if (!uuid.safeParse(id).success) return { ok: false, message: "That task is gone." };
   const { supabase } = await requireUser();
-  await supabase.from("daybook_tasks").delete().eq("id", id);
+  const { data, error } = await supabase.from("daybook_tasks").delete().eq("id", id).select("id");
+  if (error) return { ok: false, message: "That did not delete. Please try again." };
   refresh();
+  return data.length > 0 ? { ok: true, message: "Task deleted" } : { ok: false, message: "That task is already gone." };
 }
 
 // ─────────────────────────────── habits ───────────────────────────────

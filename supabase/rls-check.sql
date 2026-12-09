@@ -1,4 +1,4 @@
--- Isolation check for the Daybook tables. Run against a database that has all migrations applied (the four in supabase/migrations):
+-- Isolation check for the Daybook tables. Run against a database that has all migrations applied (the five in supabase/migrations):
 --   docker exec -i supabase_db_cloud-cert-prep psql -U postgres -v ON_ERROR_STOP=1 < supabase/rls-check.sql
 -- It makes two throw-away users, acts as the second one and tries to reach the first one's data. Everything is rolled back at the end.
 -- Every line printed "PASS"; a failed expectation raises an error and stops the script.
@@ -110,6 +110,13 @@ begin
     update daybook_tasks set is_focus = true where id = t2;
     assert (select position from daybook_tasks where id = t2) > (select position from daybook_tasks where id = t4), 'pinning did not send it to the end';
     raise notice 'PASS moving or pinning sends a task to the end';
+
+    -- two tasks that share a position (two tabs adding at once) can still be put in order (20261208000500)
+    update daybook_tasks set position = 7 where id in (t2, t4);
+    perform public.daybook_reorder_tasks('2026-12-10', array[t4, t2]);
+    assert (select position from daybook_tasks where id = t4) < (select position from daybook_tasks where id = t2), 'tied positions: the drag did not stick';
+    assert (select count(distinct position) from daybook_tasks where day = '2026-12-10') = (select count(*) from daybook_tasks where day = '2026-12-10'), 'positions are still tied';
+    raise notice 'PASS a reorder untangles tasks with the same position';
 
     update daybook_tasks set done_at = now() where id = t1;
     assert (select position from daybook_tasks where id = t1) is not null;

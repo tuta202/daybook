@@ -364,16 +364,17 @@ export function DatePicker({
   inline?: boolean;
 }) {
   const { labelId, hintId } = useContext(FieldContext);
+  const blocked = (d: string) => Boolean((min && d < min) || (max && d > max));
+  const clamp = (d: string) => (min && d < min ? min : max && d > max ? max : d);
+
   const [open, setOpen] = useState(Boolean(inline));
-  const [view, setView] = useState(firstOfMonth(value || today));
-  const [focusDay, setFocusDay] = useState(value || today);
+  // Start on a day that can be picked: a value outside min..max (a task left over from last month) would open a month of greyed days.
+  const [view, setView] = useState(() => firstOfMonth(clamp(value || today)));
+  const [focusDay, setFocusDay] = useState(() => clamp(value || today));
   const [up, setUp] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-
-  const blocked = (d: string) => Boolean((min && d < min) || (max && d > max));
-  const clamp = (d: string) => (min && d < min ? min : max && d > max ? max : d);
 
   useEffect(() => {
     if (open) root.current?.querySelector<HTMLButtonElement>(`[data-day="${focusDay}"]`)?.focus();

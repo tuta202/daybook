@@ -74,8 +74,8 @@ export function TaskMenu({ task, today }: { task: Task; today: string }) {
   const remove = () => {
     close(false);
     start(async () => {
-      await deleteTask(task.id);
-      showToast("Task deleted");
+      const r = await deleteTask(task.id);
+      showToast(r.message, r.ok ? "ok" : "error");
     });
   };
   const pickDate = () => {

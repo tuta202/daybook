@@ -8,12 +8,12 @@ import { SortableTasks, type SortableItem } from "@/components/sortable-tasks";
 import { TaskRow } from "@/components/task-row";
 import { Card, CardHeader, Chip, EmptyState, HORIZON_STYLE, Kbd, ProgressBar, ProgressRing, iconButtonClass, pillButtonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { FOCUS_LIMIT } from "@/lib/tasks";
 import { addDays, longDay, shortDay, weekDays, weekStart, weekdayShort } from "@/lib/dates";
 import { goalProgress, goalsForWeek, percent } from "@/lib/goals";
 import { habitsFor } from "@/lib/habits";
 import type { Goal, Habit, HabitLog, Task } from "@/lib/types";
 
-export const FOCUS_SLOTS = 3;
 
 export type TodayData = {
   day: string;
@@ -88,7 +88,7 @@ export function TodayView({ data }: { data: TodayData }) {
 
   const focus = tasks.filter((t) => t.is_focus);
   const others = tasks.filter((t) => !t.is_focus);
-  const canPin = focus.length < FOCUS_SLOTS;
+  const canPin = focus.length < FOCUS_LIMIT;
   const focusDone = focus.filter((t) => t.done_at).length;
   const serves = [...new Set(tasks.map((t) => t.goal_id).filter((id): id is string => Boolean(id)))].map((id) => goalById.get(id)).filter((g): g is Goal => Boolean(g));
   const habitsOpen = habits.filter((h) => h.state === "open").length;
@@ -98,7 +98,7 @@ export function TodayView({ data }: { data: TodayData }) {
   // Planned days, soonest first; each keeps its own limit of three pinned tasks.
   const ahead = [...new Set(upcoming.map((t) => t.day))].sort().map((d) => {
     const mine = upcoming.filter((t) => t.day === d);
-    return { day: d, label: d === addDays(day, 1) ? "Tomorrow" : `${weekdayShort(d)} ${shortDay(d)}`, tasks: mine, canPin: mine.filter((t) => t.is_focus).length < FOCUS_SLOTS };
+    return { day: d, label: d === addDays(day, 1) ? "Tomorrow" : `${weekdayShort(d)} ${shortDay(d)}`, tasks: mine, canPin: mine.filter((t) => t.is_focus).length < FOCUS_LIMIT };
   });
   const tomorrowCount = ahead.find((a) => a.day === addDays(day, 1))?.tasks.length ?? 0;
 
@@ -110,11 +110,11 @@ export function TodayView({ data }: { data: TodayData }) {
           <h1 className="text-[2rem] leading-[1.1] sm:text-[2.5rem]">{longDay(day)}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-card py-2 pl-2 pr-4 shadow-card">
-          <ProgressRing value={focus.length ? focusDone / FOCUS_SLOTS : 0} size={48} stroke={5} tone={focusDone === FOCUS_SLOTS ? "moss" : "accent"} label={`${focusDone} of ${FOCUS_SLOTS} focus tasks done`}>
+          <ProgressRing value={focus.length ? focusDone / FOCUS_LIMIT : 0} size={48} stroke={5} tone={focusDone === FOCUS_LIMIT ? "moss" : "accent"} label={`${focusDone} of ${FOCUS_LIMIT} focus tasks done`}>
             <span className="text-sm font-bold tabular-nums">{focusDone}</span>
           </ProgressRing>
           <div className="hidden text-sm leading-tight sm:block">
-            <p className="font-semibold">{focusDone === FOCUS_SLOTS ? "All 3 done" : `${focusDone} of ${FOCUS_SLOTS} focus`}</p>
+            <p className="font-semibold">{focusDone === FOCUS_LIMIT ? `All ${FOCUS_LIMIT} done` : `${focusDone} of ${FOCUS_LIMIT} focus`}</p>
             <p className="text-xs text-muted">{tasks.length === 0 ? "No tasks yet" : `${tasksDone} of ${tasks.length} tasks done`}</p>
           </div>
         </div>
@@ -127,16 +127,16 @@ export function TodayView({ data }: { data: TodayData }) {
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           <Card className="order-1 bg-gradient-to-br from-accent-soft/60 via-card to-card">
             <CardHeader
-              title={`The ${FOCUS_SLOTS} that matter`}
+              title={`The ${FOCUS_LIMIT} that matter`}
               hint="What would make today a good day?"
               action={
-                <Chip tone={focusDone === FOCUS_SLOTS ? "moss" : "accent"} className="mt-0.5 tabular-nums">
-                  {focus.length} / {FOCUS_SLOTS}
+                <Chip tone={focusDone === FOCUS_LIMIT ? "moss" : "accent"} className="mt-0.5 tabular-nums">
+                  {focus.length} / {FOCUS_LIMIT}
                 </Chip>
               }
             />
             <SortableTasks day={day} today={day} items={itemsOf(focus, false)}>
-              {Array.from({ length: Math.max(0, FOCUS_SLOTS - focus.length) }, (_, i) => (
+              {Array.from({ length: Math.max(0, FOCUS_LIMIT - focus.length) }, (_, i) => (
                 <EmptySlot key={i} n={focus.length + i + 1} />
               ))}
             </SortableTasks>
