@@ -9,9 +9,7 @@ import { weekScore } from "@/lib/habits";
 import type { Goal, Habit, HabitLog, Task } from "@/lib/types";
 
 export type ReviewData = {
-  /** Monday of the week shown. */
   start: string;
-  /** Today where the person is. */
   today: string;
   tasks: Task[];
   goals: Goal[];
@@ -77,7 +75,6 @@ export function ReviewView({ data }: { data: ReviewData }) {
 
   const progress = goalProgress(goals);
   const active = goals.filter((g) => g.status === "active");
-  // Which goals the week's finished tasks pushed forward.
   const touched = new Map<string, number>();
   for (const t of tasks) if (t.done_at && t.goal_id) touched.set(t.goal_id, (touched.get(t.goal_id) ?? 0) + 1);
   const weekGoals = weekGoalsOf(goals, start);
@@ -134,7 +131,6 @@ export function ReviewView({ data }: { data: ReviewData }) {
               const label = `${weekdayShort(d.day)} ${shortDay(d.day)}: ${d.done} of ${d.planned} done`;
               return (
                 <div key={d.day} tabIndex={0} aria-label={label} className="group relative flex flex-col items-center gap-2 rounded-xl outline-offset-4">
-                  {/* Marks are thin and rounded at the free end; a 2px gap of surface keeps the two segments apart. */}
                   <div className="flex h-32 w-full max-w-11 flex-col justify-end gap-0.5 sm:h-40" aria-hidden>
                     {d.planned === 0 ? (
                       <div className="h-0.5 rounded-full bg-line-strong" />

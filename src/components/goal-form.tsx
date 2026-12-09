@@ -35,7 +35,6 @@ export function GoalForm({ id, initial, candidates, today }: { id: string | null
   const [parentId, setParentId] = useState(initial.parent_id ?? "");
   const wanted = PARENT_HORIZON[horizon];
 
-  /** The goals this one could sit under: the next level up, and only those whose year/quarter/month covers this goal's period. */
   const parentsFor = (h: Horizon, d: string) => {
     const up = PARENT_HORIZON[h];
     return candidates.filter((c) => up !== null && c.horizon === up && c.id !== id && (d ? periodContains(c, d) : true));
@@ -47,7 +46,6 @@ export function GoalForm({ id, initial, candidates, today }: { id: string | null
   const change = (h: Horizon, d: string) => {
     setHorizon(h);
     setDue(d);
-    // The old parent only stays when it still covers the new period.
     if (parentId && !parentsFor(h, d).some((p) => p.id === parentId)) setParentId("");
   };
 

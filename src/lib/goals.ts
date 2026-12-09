@@ -2,30 +2,22 @@ import { addDays, addMonths, shortDay, toIso, weekStart } from "./dates";
 import type { Goal, Horizon } from "./types";
 
 export const HORIZON_LABEL: Record<Horizon, string> = { year: "Year", quarter: "Quarter", month: "Month", week: "Week" };
-/** What a goal of this horizon may hang under. */
 export const PARENT_HORIZON: Record<Horizon, Horizon | null> = { year: null, quarter: "year", month: "quarter", week: "month" };
-/** The level below a horizon (what "+ Sub-goal" creates); null at the bottom. */
 export const CHILD_HORIZON: Record<Horizon, Horizon | null> = { year: "quarter", quarter: "month", month: "week", week: null };
 export const HORIZON_ORDER: Record<Horizon, number> = { year: 0, quarter: 1, month: 2, week: 3 };
 
-/** Year goals first, then quarters, months, weeks; inside a level the earlier period first, then by title. */
 export const compareGoals = (a: Pick<Goal, "horizon" | "due_date" | "title">, b: Pick<Goal, "horizon" | "due_date" | "title">) =>
   HORIZON_ORDER[a.horizon] - HORIZON_ORDER[b.horizon] || (a.due_date ?? "9").localeCompare(b.due_date ?? "9") || a.title.localeCompare(b.title);
 
-/** Sunday of the week that contains `day`: where a week goal ends unless you choose otherwise. */
 export const weekEnd = (day: string) => addDays(weekStart(day), 6);
 
-/** Last day of the month, quarter or year that contains `day`. */
 export function periodEnd(day: string, unit: "month" | "quarter" | "year"): string {
   const [y, m] = day.split("-").map(Number);
   const lastMonth = unit === "month" ? m : unit === "quarter" ? Math.ceil(m / 3) * 3 : 12;
   return toIso(new Date(Date.UTC(y, lastMonth, 0))); // day 0 of the next month is the last day of this one
 }
 
-/**
- * The week goals to look at in the week of `day`: active ones that end this week or earlier (an unfinished one from last week stays
- * until you finish or set it aside), and ones without a date. Later weeks stay out of the way until their week comes.
- */
+/** An unfinished week goal from last week stays until it is finished or set aside; later weeks wait for their own week. */
 export function goalsForWeek(goals: Goal[], day: string): Goal[] {
   const end = weekEnd(day);
   return goals
@@ -33,7 +25,6 @@ export function goalsForWeek(goals: Goal[], day: string): Goal[] {
     .sort((a, b) => (a.due_date ?? "9").localeCompare(b.due_date ?? "9") || a.title.localeCompare(b.title));
 }
 
-/** Week goals that belong to the week starting `start` (by their end date), whatever their state: what a weekly review looks at. */
 export function weekGoalsOf(goals: Goal[], start: string): Goal[] {
   const end = addDays(start, 6);
   return goals.filter((g) => g.horizon === "week" && g.status !== "dropped" && g.due_date !== null && g.due_date >= start && g.due_date <= end);
@@ -66,7 +57,6 @@ export function goalProgress(goals: Goal[]): Map<string, number> {
 
 export const percent = (p: number) => `${Math.round(p * 100)}%`;
 
-/** The goal and everything above it, nearest first: "Read 12 books › Q1 …". */
 export function ancestry(goal: Goal, byId: Map<string, Goal>): Goal[] {
   const chain: Goal[] = [];
   let cur: Goal | undefined = goal;
@@ -79,7 +69,6 @@ export function ancestry(goal: Goal, byId: Map<string, Goal>): Goal[] {
   return chain;
 }
 
-// ─────────────────────────────── periods ───────────────────────────────
 // A goal's `due_date` is the last day of the period it belongs to: a year goal due 2026-12-31 is "2026", a quarter goal due
 // 2026-12-31 is "Q4 2026", a month goal "Dec 2026", a week goal the week (Monday to Sunday) that contains the date. There is no
 // separate column: the period follows from the horizon and that date, so older goals with any date inside a period still resolve.
@@ -87,7 +76,6 @@ export function ancestry(goal: Goal, byId: Map<string, Goal>): Goal[] {
 const pad = (n: number) => String(n).padStart(2, "0");
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** First day of the period of this horizon that contains `day`. */
 export function periodStartOf(h: Horizon, day: string): string {
   const y = day.slice(0, 4);
   const m = Number(day.slice(5, 7));
@@ -97,7 +85,6 @@ export function periodStartOf(h: Horizon, day: string): string {
   return weekStart(day);
 }
 
-/** Last day of the period of this horizon that contains `day`. */
 export function periodEndOf(h: Horizon, day: string): string {
   if (h === "year") return periodEnd(day, "year");
   if (h === "quarter") return periodEnd(day, "quarter");
@@ -116,10 +103,9 @@ export function periodLabel(h: Horizon, due: string | null): string | null {
   return `${shortDay(weekStart(due))} – ${shortDay(weekEnd(due))}`;
 }
 
-/** What to show next to a goal's title where there is room for one short label: its period, or its level when it has none. */
 export const goalWhen = (g: Pick<Goal, "horizon" | "due_date">) => periodLabel(g.horizon, g.due_date) ?? HORIZON_LABEL[g.horizon];
 
-/** Does the parent's period hold this day? A parent without a date holds anything. */
+/** A parent without a date holds any day. */
 export function periodContains(parent: Pick<Goal, "horizon" | "due_date">, day: string): boolean {
   if (!parent.due_date) return true;
   return periodStartOf(parent.horizon, parent.due_date) <= day && day <= periodEndOf(parent.horizon, parent.due_date);
@@ -138,7 +124,6 @@ export function periodOptions(h: "year" | "quarter" | "month" | "week", today: s
   });
 }
 
-/** Where a goal's period stands today: over, under way, not begun, or unknown (no date). */
 export function periodState(g: Pick<Goal, "horizon" | "due_date">, today: string): "past" | "current" | "future" | "none" {
   if (!g.due_date) return "none";
   if (periodEndOf(g.horizon, g.due_date) < today) return "past";
@@ -146,11 +131,10 @@ export function periodState(g: Pick<Goal, "horizon" | "due_date">, today: string
   return "current";
 }
 
-/** Does the goal's period touch the days from `start` to `end`? A goal without a date always does. */
+/** A goal without a date always overlaps. */
 export function periodOverlaps(g: Pick<Goal, "horizon" | "due_date">, start: string, end: string): boolean {
   if (!g.due_date) return true;
   return periodStartOf(g.horizon, g.due_date) <= end && periodEndOf(g.horizon, g.due_date) >= start;
 }
 
-/** A number to reach, and it has been reached. */
 export const reachedTarget = (g: { target_value: number | null; current_value: number }) => Boolean(g.target_value && g.target_value > 0 && g.current_value >= g.target_value);

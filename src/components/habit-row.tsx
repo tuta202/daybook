@@ -6,7 +6,6 @@ import { Tick } from "@/components/task-row";
 import { cn } from "@/lib/cn";
 import { describeCadence, type HabitToday } from "@/lib/habits";
 
-/** One dot per time wanted this week, filled for each time done. */
 function WeekDots({ done, total }: { done: number; total: number }) {
   return (
     <span className="flex items-center gap-1" aria-hidden>
@@ -17,7 +16,6 @@ function WeekDots({ done, total }: { done: number; total: number }) {
   );
 }
 
-/** A habit due today: tick it (answers at once, the server catches up) and see how the week is going. */
 export function HabitRow({ item, day }: { item: HabitToday; day: string }) {
   const { habit, state, doneThisWeek } = item;
   const queued = useQueuedHabit(habit.id, day);

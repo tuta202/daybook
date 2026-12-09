@@ -101,7 +101,6 @@ function GoalNode({ goal, kids, progress, depth, today }: { goal: Goal; kids: Ma
   );
 }
 
-/** The days a habit may happen on, as seven small letters: filled where allowed. */
 function DayPips({ days }: { days: number[] }) {
   return (
     <span className="flex gap-1" aria-hidden>

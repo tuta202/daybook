@@ -68,7 +68,6 @@ const OPTIONS: { value: Theme; label: string; icon: IconName }[] = [
   { value: "dark", label: "Dark", icon: "moon" },
 ];
 
-/** Light, follow the system, or dark. Real radio buttons drawn as one control; the choice is remembered on this device. */
 export function ThemeToggle({ className }: { className?: string }) {
   const theme = useSyncExternalStore(subscribe, read, () => "system" as Theme);
   const group = useId(); // two toggles can be on one page (sidebar and phone footer); each is its own radio group

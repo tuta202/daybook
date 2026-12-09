@@ -15,10 +15,8 @@ import { goalProgress, goalsForWeek, percent } from "@/lib/goals";
 import { habitsFor } from "@/lib/habits";
 import type { Goal, Habit, HabitLog, Task } from "@/lib/types";
 
-
 export type TodayData = {
   day: string;
-  /** Hour of the day (0–23) where the person is: picks the greeting. */
   hour: number;
   tasks: Task[];
   behind: Task[];
@@ -26,15 +24,12 @@ export type TodayData = {
   habits: Habit[];
   /** Habit logs of this week. */
   logs: HabitLog[];
-  /** Tasks planned for the days after today (up to the planning window). */
   upcoming: Task[];
-  /** Tasks of this week (day and whether it is done): the week strip. */
   weekTasks: Pick<Task, "day" | "done_at">[];
 };
 
 const greeting = (hour: number) => (hour < 5 ? "Still up?" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
 
-/** Seven small tiles for the week: today stands out, every other day shows how much of it got done. */
 function WeekStrip({ day, weekTasks }: { day: string; weekTasks: TodayData["weekTasks"] }) {
   const days = weekDays(day);
   return (

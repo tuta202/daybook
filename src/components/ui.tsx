@@ -31,11 +31,9 @@ export function LinkButton({ href, variant = "secondary", className, children }:
   );
 }
 
-/** Quiet round button for a row action (pin, delete, +1). Hit area is 44px on a phone. */
 export const iconButtonClass =
   "inline-flex size-11 items-center justify-center rounded-xl text-faint transition-colors hover:bg-ink/5 hover:text-ink active:scale-95 lg:size-9";
 
-/** Small pill action next to a row ("+1", "Done"). */
 export const pillButtonClass =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full bg-sunken px-3.5 text-xs font-semibold text-muted shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors hover:bg-accent-soft hover:text-accent active:scale-95 lg:min-h-8";
 
@@ -43,7 +41,6 @@ export function Card({ className, children }: { className?: string; children: Re
   return <section className={cn("rounded-3xl bg-card p-4 shadow-card sm:p-6", className)}>{children}</section>;
 }
 
-/** Title row of a card: serif heading, optional count or hint, optional action on the right. */
 export function CardHeader({ title, hint, action, id }: { title: string; hint?: ReactNode; action?: ReactNode; id?: string }) {
   return (
     <div className="mb-3 flex items-start justify-between gap-3">
@@ -103,7 +100,6 @@ const BAR_TONE: Record<"accent" | "moss" | Horizon, string> = {
   week: "bg-ochre",
 };
 
-/** A ring that fills clockwise. Children sit in the middle. */
 export function ProgressRing({ value, size = 56, stroke = 5, tone = "accent", label, children }: { value: number; size?: number; stroke?: number; tone?: "accent" | "moss" | Horizon; label?: string; children?: ReactNode }) {
   const v = Math.max(0, Math.min(1, value));
   const r = (size - stroke) / 2;
@@ -144,7 +140,6 @@ export function Chip({ children, tone = "neutral", className }: { children: Reac
   return <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone], className)}>{children}</span>;
 }
 
-/** Each goal level has its own hue: year warm orange, quarter plum, month teal, week ochre. */
 export const HORIZON_STYLE: Record<Horizon, { chip: string; dot: string; rail: string; text: string }> = {
   year: { chip: "bg-accent-soft text-accent", dot: "bg-accent", rail: "bg-accent", text: "text-accent" },
   quarter: { chip: "bg-plum-soft text-plum", dot: "bg-plum", rail: "bg-plum", text: "text-plum" },
@@ -182,7 +177,6 @@ export function Kbd({ children, className }: { children: ReactNode; className?: 
   return <kbd className={cn("inline-flex min-w-5 items-center justify-center rounded-md bg-ink/[0.06] px-1.5 py-0.5 font-sans text-[0.6875rem] font-semibold text-muted shadow-[inset_0_-1px_0_var(--line-strong)]", className)}>{children}</kbd>;
 }
 
-/** Small uppercase label above a group. */
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
   return <p className={cn("text-xs font-semibold uppercase tracking-[0.08em] text-faint", className)}>{children}</p>;
 }

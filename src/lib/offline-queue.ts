@@ -1,8 +1,4 @@
-// The changes made while there was no network, kept on the device until they can be sent. Only three kinds of change wait: ticking a
-// task, ticking a habit and adding a task, the things done on the go. Everything else needs a connection and says so.
-//
-// The pure parts live here (what the queue holds, how a new change replaces an older one, what counts as "no network"), so they can be
-// tested; the browser storage and the sending are in `offline-store.ts` and `components/offline.tsx`.
+// Pure parts of the offline queue, kept apart so they can be tested. Storage: offline-store.ts. Sending: components/offline.tsx.
 
 export type QueuedOp =
   | { id: string; kind: "toggleTask"; taskId: string; done: boolean }
@@ -19,7 +15,6 @@ export function subjectOf(op: NewOp | QueuedOp): string {
   return `add:${op.fields.id ?? op.fields.title}`;
 }
 
-/** The queue after adding `op`: the same subject is dropped from where it was and goes to the end. */
 export function withOp(queue: QueuedOp[], op: QueuedOp): QueuedOp[] {
   const subject = subjectOf(op);
   return [...queue.filter((o) => subjectOf(o) !== subject), op];
@@ -48,7 +43,6 @@ export function parseQueue(raw: string | null): QueuedOp[] {
   return out;
 }
 
-/** Did a call fail because the network is not there (as opposed to the server answering "no")? */
 export function isNetworkError(e: unknown): boolean {
   if (e instanceof TypeError) return true; // what fetch throws when it cannot connect
   const message = e instanceof Error ? e.message : String(e);

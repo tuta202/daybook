@@ -46,7 +46,6 @@ export function isTimeZone(tz: string | undefined): tz is string {
   }
 }
 
-/** The calendar day it is right now in `tz`. */
 export function todayIn(tz: string, now: Date = new Date()): string {
   // en-CA formats as YYYY-MM-DD.
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);

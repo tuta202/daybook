@@ -1,6 +1,5 @@
 import type { SVGProps } from "react";
 
-/** One small stroke icon set, 24px grid, so every icon in the app has the same weight and corners. */
 const PATHS = {
   sun: "M12 3v2m0 14v2M5.6 5.6 7 7m10 10 1.4 1.4M3 12h2m14 0h2M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
   target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-3a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z",
@@ -44,7 +43,6 @@ export function Icon({ name, size = 20, strokeWidth = 1.8, className, ...rest }:
   );
 }
 
-/** The Daybook mark: an open page with three lines, on the accent colour. */
 export function Logo({ size = 32 }: { size?: number }) {
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden>

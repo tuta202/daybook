@@ -7,13 +7,9 @@ import { addDays, addMonths, fromIso, isoWeekday } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 import type { Horizon } from "@/lib/types";
 
-// ─────────────────────────────── Field ───────────────────────────────
 const FieldContext = createContext<{ labelId?: string; hintId?: string }>({});
 
-/**
- * Label + control + hint. A plain input is wrapped in a <label>; a custom control (Select, Segmented …) passes `custom`
- * and takes its name from the label's id instead, so clicking the label does not fight with the control.
- */
+/** A `custom` control takes its name from the label's id instead of a wrapping <label>, so a click on the label does not fight it. */
 export function Field({ label, hint, custom, className, children }: { label: string; hint?: ReactNode; custom?: boolean; className?: string; children: ReactNode }) {
   const labelId = useId();
   const hintId = useId();
@@ -35,14 +31,9 @@ export function Field({ label, hint, custom, className, children }: { label: str
   );
 }
 
-// ─────────────────────────────── Select ───────────────────────────────
 export type SelectOption = { value: string; label: string; meta?: string; tone?: Horizon };
 
-/**
- * A listbox in place of the browser's own <select>, whose open menu cannot be styled and looks different in every browser.
- * Same contract as a select: it posts `name=value` with the form, works with the keyboard (arrows, Home/End, type a letter,
- * Enter, Esc) and is announced as a combobox with a listbox. It opens upward when there is no room below.
- */
+/** Replaces <select>, whose open menu cannot be styled. Posts `name=value`; keyboard and ARIA of a combobox. */
 export function Select({
   name,
   options,
@@ -245,8 +236,6 @@ export function Select({
   );
 }
 
-// ─────────────────────────────── Segmented ───────────────────────────────
-/** A row of real radio buttons drawn as one control: the options are all visible, one tap picks one. */
 export function Segmented<T extends string>({
   name,
   options,
@@ -275,7 +264,6 @@ export function Segmented<T extends string>({
   );
 }
 
-// ─────────────────────────────── Stepper ───────────────────────────────
 export function Stepper({ name, value, onChange, min, max, unit }: { name: string; value: number; onChange: (n: number) => void; min: number; max: number; unit?: string }) {
   const { labelId } = useContext(FieldContext);
   const set = (n: number) => onChange(Math.min(max, Math.max(min, n)));
@@ -306,8 +294,6 @@ export function Stepper({ name, value, onChange, min, max, unit }: { name: strin
   );
 }
 
-// ─────────────────────────────── ToggleRow ───────────────────────────────
-/** A real checkbox drawn as a switch with an icon, for "yes/no" options that deserve a sentence. */
 export function ToggleRow({ name, label, hint, icon, defaultChecked, inputRef }: { name: string; label: string; hint?: string; icon: IconName; defaultChecked?: boolean; inputRef?: Ref<HTMLInputElement> }) {
   return (
     <label className="group flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl bg-sunken p-2.5 pr-3.5 shadow-[inset_0_0_0_1px_var(--line)] transition-colors hover:shadow-[inset_0_0_0_1px_var(--line-strong)] has-checked:bg-accent-soft has-checked:shadow-[inset_0_0_0_1px_var(--accent)] has-focus-visible:ring-2 has-focus-visible:ring-accent has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-card">
@@ -326,18 +312,13 @@ export function ToggleRow({ name, label, hint, icon, defaultChecked, inputRef }:
   );
 }
 
-// ─────────────────────────────── DatePicker ───────────────────────────────
 const MONTH_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
 const SHOWN_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const LABEL_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const WEEK_HEAD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const firstOfMonth = (day: string) => `${day.slice(0, 7)}-01`;
-/**
- * A calendar in place of the browser's own date picker, which cannot be styled and opens a different widget in every browser.
- * Posts `name=YYYY-MM-DD` with the form (empty when nothing is chosen). Weeks start on Monday, like the rest of the app.
- * Keyboard: arrows move by a day or a week, PageUp/PageDown by a month, Home/End to the ends of the week, Enter picks, Esc closes.
- */
+/** Replaces the native date input, which cannot be styled. Posts `name=YYYY-MM-DD` (empty when none); weeks start on Monday. */
 export function DatePicker({
   name,
   value,

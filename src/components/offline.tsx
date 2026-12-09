@@ -7,8 +7,7 @@ import { showToast } from "@/components/toaster";
 import { isNetworkError, type NewOp, type QueuedOp } from "@/lib/offline-queue";
 import { EMPTY, clearQueue, dequeue, enqueue, getQueue, subscribeQueue } from "@/lib/offline-store";
 
-// Ticking a task or a habit, and adding a task, keep working without a network: the change is written to this device, shown at once,
-// and sent as soon as the connection is back (and again if the first try fails halfway). Nothing else is queued.
+// Only ticks (tasks, habits) and new tasks wait offline; everything else needs a connection.
 
 const subscribeOnline = (onChange: () => void) => {
   window.addEventListener("online", onChange);
@@ -25,10 +24,8 @@ const useOnline = () =>
     () => true,
   );
 
-/** The changes still waiting to be sent. */
 export const useQueue = () => useSyncExternalStore(subscribeQueue, getQueue, () => EMPTY);
 
-/** The newest waiting answer for a task (done or not), or undefined when nothing is waiting for it. */
 export function useQueuedTick(taskId: string): boolean | undefined {
   const queue = useQueue();
   for (let i = queue.length - 1; i >= 0; i--) {
@@ -72,7 +69,7 @@ async function send(op: QueuedOp): Promise<Outcome> {
 
 let flushing: Promise<void> | null = null;
 
-/** Sends what is waiting, oldest first, and stops at the first change that fails for lack of a network. */
+/** Oldest first; stops at the first change that fails for lack of a network. */
 export function flush(): Promise<void> {
   if (flushing) return flushing.then(() => flush()); // a change added meanwhile is picked up by the next round
   if (!navigator.onLine || getQueue().length === 0) return Promise.resolve();
@@ -89,16 +86,12 @@ export function flush(): Promise<void> {
   return flushing;
 }
 
-/**
- * Before signing out: send what is waiting (up to a few seconds), then forget the rest, so that nothing made by this person is ever
- * sent into someone else's account on the same browser.
- */
+/** Nothing queued by this person may be sent into the next person's account on this browser. */
 export async function settleBeforeSignOut() {
   await Promise.race([flush(), new Promise((resolve) => setTimeout(resolve, 4000))]);
   clearQueue();
 }
 
-/** Tick a task: written to the queue first, then sent; the screen follows the queue until the server has it. */
 export async function tickTask(taskId: string, done: boolean) {
   enqueue({ kind: "toggleTask", taskId, done });
   await flush();
@@ -111,10 +104,7 @@ export async function tickHabit(habitId: string, day: string, done: boolean) {
 
 const SAVED_HERE = "Saved on this device. It will be added when you are back online.";
 
-/**
- * Adds a task from the sheet. Online it goes straight to the server (so a mistake is answered on the spot); with no network it waits
- * in the queue. The `id` field, made by the sheet, keeps a retry from adding the same task twice.
- */
+/** Online it goes straight to the server, so a mistake is answered on the spot; offline it waits in the queue. */
 export async function submitTask(form: FormData): Promise<FormState> {
   const queue = (): FormState => {
     const fields: Record<string, string> = {};
@@ -132,7 +122,6 @@ export async function submitTask(form: FormData): Promise<FormState> {
   }
 }
 
-/** Tasks added while offline for this day, shown in the list until they are sent. */
 export function PendingTasks({ day }: { day: string }) {
   const mine = useQueue().filter((o): o is Extract<QueuedOp, { kind: "addTask" }> => o.kind === "addTask" && o.fields.day === day);
   if (mine.length === 0) return null;
@@ -151,7 +140,6 @@ export function PendingTasks({ day }: { day: string }) {
   );
 }
 
-/** Starts the sending (when the page opens, the connection returns, the app comes back to the front) and says when changes are waiting. */
 export function OfflineSync() {
   const online = useOnline();
   const waiting = useQueue().length;

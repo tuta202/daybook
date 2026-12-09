@@ -3,7 +3,6 @@
 import { Icon } from "@/components/icons";
 import { openQuickAdd } from "@/components/quick-add";
 
-/** An empty place among the three that matter: one tap opens the sheet with the star already on. */
 export function EmptySlot({ n }: { n: number }) {
   return (
     <li className="px-1 py-1 sm:px-2">
@@ -20,7 +19,6 @@ export function EmptySlot({ n }: { n: number }) {
   );
 }
 
-/** Small "+ Add" for a card header: opens the same sheet, on today or tomorrow, and for a goal when `goalId` is given. */
 export function AddTaskButton({ when, goalId, children = "Add" }: { when?: "tomorrow"; goalId?: string; children?: string }) {
   return (
     <button

@@ -12,11 +12,7 @@ export function dayWords(day: string, todayDay: string): string {
 
 export type MovePlan = { ok: false; message: string } | { ok: true; same: true; message: string } | { ok: true; same: false; keepPin: boolean; message: string };
 
-/**
- * Decides what happens when a task is planned for `to`: refuses the past, anything beyond the planning window, a missing task and a
- * finished one (a done task belongs to the day it was done; the week strip and the review count it there). A pinned task keeps its
- * pin only when `pinnedThere` (pinned tasks already on that day, not counting this one) leaves room, so it never trips the daily limit.
- */
+/** A done task stays on the day it was done (the week strip and the review count it there). A pin is kept only when the new day has room. */
 export function planMove({ task, to, today, pinnedThere }: { task: { day: string; is_focus: boolean; done_at: string | null } | null; to: string; today: string; pinnedThere: number }): MovePlan {
   if (to < today) return { ok: false, message: "That day has already passed." };
   if (to > addDays(today, PLAN_AHEAD_DAYS)) return { ok: false, message: "You can plan up to two weeks ahead." };

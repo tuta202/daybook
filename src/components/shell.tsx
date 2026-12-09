@@ -17,10 +17,6 @@ const NAV: { href: string; label: string; icon: IconName; also?: string[] }[] = 
   { href: "/review", label: "Review", icon: "chart" },
 ];
 
-/**
- * A sidebar on a desktop (brand, three places, "add task", the person), a floating glass tab bar along the bottom of a phone.
- * Same three places in both.
- */
 export function Shell({ email, quickAdd, children }: { email: string; quickAdd: ReactNode; children: ReactNode }) {
   const pathname = usePathname();
   const under = (p: string, href: string) => p === href || p.startsWith(`${href}/`);
@@ -33,7 +29,6 @@ export function Shell({ email, quickAdd, children }: { email: string; quickAdd: 
         Skip to content
       </a>
 
-      {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-paper/70 px-4 py-6 backdrop-blur-xl lg:flex">
         <Link href="/today" className="mb-8 flex items-center gap-3 rounded-xl px-2 py-1">
           <Logo size={34} />
@@ -95,7 +90,6 @@ export function Shell({ email, quickAdd, children }: { email: string; quickAdd: 
         </div>
       </aside>
 
-      {/* Phone tab bar */}
       <nav
         aria-label="Main"
         className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 rounded-3xl bg-card/85 p-1.5 shadow-pop backdrop-blur-xl lg:hidden"

@@ -5,10 +5,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui";
 
-/**
- * The "are you sure?" dialog itself, in our own look. Whoever owns it opens it with `ref.current?.showModal()`; "Keep it" and a click
- * outside close it. `action` is the server action (or a function that runs one) the red button runs.
- */
+/** Opened by its owner with `dialogRef.current?.showModal()`. */
 export function ConfirmDialog({ dialogRef, action, title, confirmLabel, children }: { dialogRef: RefObject<HTMLDialogElement | null>; action: () => void | Promise<void>; title: string; confirmLabel: string; children: ReactNode }) {
   const titleId = useId();
   return (
@@ -43,7 +40,6 @@ export function ConfirmDialog({ dialogRef, action, title, confirmLabel, children
   );
 }
 
-/** A button that asks "are you sure?" before running a server action that cannot be undone. `action` is already bound to its id. */
 export function ConfirmAction({ action, label, icon, title, confirmLabel, children }: { action: () => void | Promise<void>; label: string; icon?: IconName; title: string; confirmLabel: string; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (

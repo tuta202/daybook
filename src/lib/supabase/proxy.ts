@@ -4,7 +4,6 @@ import { NextResponse, type NextRequest } from "next/server";
 const PUBLIC_PATHS = ["/login", "/auth", "/offline"];
 const isPublic = (p: string) => PUBLIC_PATHS.some((x) => p === x || p.startsWith(`${x}/`));
 
-/** Refreshes the Supabase session cookie and sends people who are not signed in to /login. */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 

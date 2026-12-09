@@ -10,7 +10,6 @@ import { HORIZON_STYLE, iconButtonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { Horizon, Task } from "@/lib/types";
 
-/** The round tick shared by tasks and habits: draws itself, pops, and answers at once without waiting for the server. */
 export function Tick({ done, shape = "circle", muted }: { done: boolean; shape?: "circle" | "square"; muted?: boolean }) {
   return (
     <span
@@ -29,7 +28,6 @@ export function Tick({ done, shape = "circle", muted }: { done: boolean; shape?:
   );
 }
 
-/** What a sortable list hands to a row: the node and style to put on the <li>, the handle's props, and "move up / down" for the menu. */
 export type RowDrag = {
   setNodeRef: Ref<HTMLLIElement>;
   style: CSSProperties;
@@ -41,10 +39,6 @@ export type RowDrag = {
   down?: () => void;
 };
 
-/**
- * One task: tick it, pin it to the day's three, drag it into place, or open "⋯" to plan it for another day or delete it.
- * The tick answers immediately (optimistic) and the server catches up. `today` is today where the person is (the menu offers the other days).
- */
 export function TaskRow({ task, goal, canPin, carried, today, drag, when }: { task: Task; goal?: { title: string; horizon: Horizon }; canPin: boolean; carried?: boolean; today: string; drag?: RowDrag; when?: string }) {
   // A tick that is still waiting to be sent (no network) wins over what the server last said.
   const queued = useQueuedTick(task.id);

@@ -7,7 +7,6 @@ import { GOAL_COLUMNS, HABIT_COLUMNS, TASK_COLUMNS, type Goal, type Habit, type 
 
 export const metadata: Metadata = { title: "Today" };
 
-/** The hour of the day (0–23) in the person's own time zone. */
 const hourIn = (tz: string) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(new Date()));
 
 export default async function TodayPage() {
@@ -23,7 +22,6 @@ export default async function TodayPage() {
     supabase.from("daybook_habits").select(HABIT_COLUMNS).is("archived_at", null).order("created_at"),
     supabase.from("daybook_habit_logs").select("habit_id,day").gte("day", week[0]).lte("day", week[6]),
     supabase.from("daybook_tasks").select("day,done_at").gte("day", week[0]).lte("day", week[6]),
-    // Planned ahead: shown, folded away, under "Coming up".
     supabase.from("daybook_tasks").select(TASK_COLUMNS).gt("day", day).lte("day", addDays(day, PLAN_AHEAD_DAYS)).order("day").order("position").order("created_at"),
   ]);
 

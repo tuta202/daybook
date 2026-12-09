@@ -17,19 +17,16 @@ export const QUICK_ADD_EVENT = "daybook:quick-add";
 
 export type When = "today" | "tomorrow" | "date";
 
-/** Opens the quick-add sheet from anywhere (the empty focus slots on Today use it); `when` picks the day it starts on. */
 export function openQuickAdd(opts: { focus?: boolean; when?: Exclude<When, "date">; goalId?: string } = {}) {
   window.dispatchEvent(new CustomEvent(QUICK_ADD_EVENT, { detail: opts }));
 }
 
-/** A sheet that rises from the bottom on a phone and sits in the middle on a desktop; the N key opens it. */
 export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | "horizon" | "due_date">[]; today: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const focusRef = useRef<HTMLInputElement>(null);
   const idRef = useRef<HTMLInputElement>(null);
-  // `submitTask` sends it now, or keeps it on the device when there is no network.
   const [state, action, pending] = useActionState<FormState, FormData>((_prev, form) => submitTask(form), null);
   const submit = useSubmit(action);
   const [when, setWhen] = useState<When>("today");
@@ -82,7 +79,6 @@ export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | 
 
   return (
     <>
-      {/* The sidebar has its own button on a desktop. */}
       {showFab && (
         <button
           type="button"

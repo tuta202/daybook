@@ -13,10 +13,7 @@ export function Spinner({ size = 16 }: { size?: number }) {
   );
 }
 
-/**
- * The submit button of a server-action form: it says "working" while the server answers and cannot be pressed twice.
- * `raw` keeps the caller's own classes (the small pills in a row) and only dims while waiting.
- */
+/** `raw` keeps the caller's own classes and only dims while waiting. */
 export function SubmitButton({ variant = "primary", raw, className, children, disabled, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; raw?: boolean }) {
   const { pending } = useFormStatus();
   const common = { ...rest, type: "submit" as const, disabled: disabled || pending, "aria-busy": pending || undefined };

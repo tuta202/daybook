@@ -1,5 +1,4 @@
-// Daybook service worker: keeps the app installable, shows the last view of the three main screens when there is no network, and a
-// friendly page when there is nothing saved. Copies of your screens stay on this device only and are deleted when you sign out.
+// Copies of the main screens stay on this device only and are deleted at sign-out.
 const VERSION = "daybook-v2";
 const PAGES = "daybook-screens-v2";
 const STATIC = ["/offline", "/icon-192.png", "/icon-512.png"];

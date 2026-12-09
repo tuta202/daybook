@@ -22,11 +22,7 @@ function MenuItem({ icon, label, onClick, disabled, danger }: { icon: IconName; 
   );
 }
 
-/**
- * The "⋯" of a task row: plan it for another day (today, tomorrow, any day in the next two weeks) or delete it.
- * A finished task can only be deleted: it stays on the day it was done. Moving says what happened in a toast, because the row leaves this list
- * (`onLeave` lets the row fold away while the server works).
- */
+/** A finished task can only be deleted: it stays on the day it was done. */
 export function TaskMenu({ task, today, onLeave, pin, moveUp, moveDown }: { task: Task; today: string; onLeave: (from: Element | null) => void; pin?: boolean; moveUp?: () => void; moveDown?: () => void }) {
   const [open, setOpen] = useState(false);
   const [above, setAbove] = useState(false);
@@ -74,7 +70,6 @@ export function TaskMenu({ task, today, onLeave, pin, moveUp, moveDown }: { task
       toastResult(await moveTask(task.id, day));
     });
   };
-  // Deleting cannot be undone, so the menu item only asks; the red button in the dialog does it.
   const askDelete = () => {
     close(false);
     confirm.current?.showModal();

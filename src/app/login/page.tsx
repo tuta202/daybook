@@ -4,7 +4,6 @@ import { SignInForm } from "@/components/sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-/** What the app is for, drawn as a tiny static "Today": three things, one done. */
 function Preview() {
   const rows = [
     { t: "Outline chapter two", g: "Write the book", done: true },

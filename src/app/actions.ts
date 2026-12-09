@@ -11,7 +11,7 @@ import { HORIZONS } from "@/lib/types";
 import { PARENT_HORIZON, periodContains, periodLabel, reachedTarget } from "@/lib/goals";
 import { dayWords, planMove } from "@/lib/tasks";
 
-/** `message` is a short confirmation worth showing after the form closes; `at` makes each answer a new object so it can be shown again. */
+/** `at` makes each answer a new object, so the same message can show again. */
 export type FormState = { error?: string; ok?: boolean; message?: string; at?: number } | null;
 
 const uuid = z.string().uuid();
@@ -29,14 +29,12 @@ function refreshToday() {
   revalidatePath("/today");
 }
 
-/** Refreshes every screen that shows tasks, goals or habits. */
 function refresh() {
   refreshToday();
   revalidatePath("/goals");
   revalidatePath("/review");
 }
 
-// ─────────────────────────────── sign in ───────────────────────────────
 // No sign-up here: accounts are shared with CloudCert Prep and are created by its admin (or in the Supabase dashboard).
 export async function signIn(_prev: FormState, form: FormData): Promise<FormState> {
   const parsed = z.object({ email: z.string().trim().email("Enter a valid email."), password: z.string().min(1, "Enter your password.") }).safeParse({
@@ -50,14 +48,12 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   redirect("/today");
 }
 
-// ─────────────────────────────── tasks ───────────────────────────────
 export async function addTask(_prev: FormState, form: FormData): Promise<FormState> {
   const { supabase } = await requireUser();
   const title = text(200).safeParse(form.get("title"));
   if (!title.success) return { error: firstIssue(title.error) };
   const goalRaw = blankToNull(form.get("goal_id"));
   if (goalRaw && !uuid.safeParse(goalRaw).success) return { error: "That goal does not exist." };
-  // No day means today. A day that is given must be a real one, not earlier than today and within the planning window.
   const { day: todayDay } = await today();
   const dayRaw = blankToNull(form.get("day"));
   if (dayRaw !== null && !isDay(dayRaw)) return { error: "Pick a valid date." };
@@ -80,7 +76,7 @@ export async function toggleTask(id: string, done: boolean): Promise<void> {
   refresh();
 }
 
-/** Pins or unpins a task. The screen only offers "pin" while fewer than 3 are pinned; the database enforces the limit anyway. */
+/** The database enforces the limit of 3; the screen only offers "pin" while there is room. */
 export async function setFocus(id: string, focus: boolean): Promise<void> {
   if (!uuid.safeParse(id).success) return;
   const { supabase } = await requireUser();
@@ -88,7 +84,6 @@ export async function setFocus(id: string, focus: boolean): Promise<void> {
   refresh();
 }
 
-/** What it takes to put a task back the way it was: shown as "Undo" after a move or a delete. */
 export type UndoInfo =
   | { kind: "move"; id: string; day: string; is_focus: boolean; position: number }
   | { kind: "delete"; task: { id: string; title: string; day: string; is_focus: boolean; goal_id: string | null; done_at: string | null; created_at: string; position: number } };
@@ -97,14 +92,10 @@ export type TaskResult = { ok: boolean; message: string; undo?: UndoInfo };
 
 const SNAPSHOT_COLUMNS = "id,title,day,is_focus,goal_id,done_at,created_at,position";
 
-/**
- * Plans an open task for another day: today, tomorrow or anything inside the planning window (the rules are in `planMove`).
- * It lands at the end of that day's list.
- */
+/** The rules live in `planMove`; the database trigger puts the task at the end of the new day. */
 export async function moveTask(id: string, day: string): Promise<TaskResult> {
   if (!uuid.safeParse(id).success || !isDay(day)) return { ok: false, message: "Pick a valid day." };
   const { supabase } = await requireUser();
-  // None of these needs another's answer.
   const [{ day: todayDay }, { data: task }, { count }] = await Promise.all([
     today(),
     supabase.from("daybook_tasks").select("day,is_focus,done_at,position").eq("id", id).maybeSingle(),
@@ -118,10 +109,7 @@ export async function moveTask(id: string, day: string): Promise<TaskResult> {
   return { ok: true, message: plan.message, undo: { kind: "move", id, day: task.day, is_focus: task.is_focus, position: task.position } };
 }
 
-/**
- * Saves a new order for the tasks of one day. `ids` is the list as it now looks on screen (the pinned ones, or the rest); they swap
- * places among themselves and the tasks that are not in the list keep theirs. Ids that are not the person's are ignored by the database.
- */
+/** `ids` is one list as shown (the pinned tasks or the rest): they swap places among themselves, other tasks keep theirs. */
 export async function reorderTasks(day: string, ids: string[]): Promise<TaskResult> {
   const list = [...new Set(ids)];
   if (!isDay(day) || list.length < 2 || list.length > 100 || !list.every((id) => uuid.safeParse(id).success)) return { ok: false, message: "That did not save." };
@@ -160,10 +148,7 @@ const undoSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
-/**
- * Puts a task back after a move or a delete. It never fails for something that changed in between: a pin the old day has no room for
- * is dropped, a goal that is gone is left out. The task goes back to the place it held in its day.
- */
+/** Never fails for what changed in between: a pin with no room left is dropped, a deleted goal is left out. */
 export async function undoTask(info: UndoInfo): Promise<TaskResult> {
   const parsed = undoSchema.safeParse(info);
   if (!parsed.success) return { ok: false, message: "That cannot be undone any more." };
@@ -204,7 +189,6 @@ export async function undoTask(info: UndoInfo): Promise<TaskResult> {
   return { ok: true, message: `Task is back on ${dayWords(t.day, todayDay)}` };
 }
 
-// ─────────────────────────────── habits ───────────────────────────────
 export async function toggleHabit(habitId: string, day: string, done: boolean): Promise<void> {
   if (!uuid.safeParse(habitId).success || !isDay(day)) return;
   const { supabase, userId } = await requireUser();
@@ -247,7 +231,6 @@ export async function archiveHabit(id: string): Promise<void> {
   redirect("/goals");
 }
 
-// ─────────────────────────────── goals ───────────────────────────────
 const goalSchema = z.object({
   title: text(200),
   horizon: z.enum(HORIZONS),
@@ -309,7 +292,7 @@ export async function saveGoal(id: string | null, _prev: FormState, form: FormDa
   const { error } = id ? await supabase.from("daybook_goals").update(row).eq("id", id) : await supabase.from("daybook_goals").insert(row);
   if (error) return { error: "That did not save. Please try again." };
   refresh();
-  redirect(id ? `/goals/${id}` : "/goals"); // after editing, back to the goal; after creating, to the list
+  redirect(id ? `/goals/${id}` : "/goals");
 }
 
 export async function bumpGoal(id: string, delta: number): Promise<void> {

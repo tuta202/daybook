@@ -21,7 +21,6 @@ export const metadata: Metadata = { title: "Goal" };
 const WEEKS_SHOWN = 8;
 const DONE_SHOWN = 8;
 
-/** The goal and every goal below it. */
 function subtreeIds(rootId: string, goals: Goal[]): Set<string> {
   const ids = new Set([rootId]);
   let grew = true;
@@ -81,7 +80,7 @@ export default async function GoalOverviewPage({ params }: PageProps<"/goals/[id
   const lastDone = finished.find((t) => t.day <= day)?.day;
   const quietFor = lastDone ? daysBetween(lastDone, day) : null;
 
-  // Tasks finished per week, newest last. Counted on the day each task was planned for, like the weekly review does.
+  // Counted on the day each task was planned for, like the weekly review.
   const thisMonday = weekStart(day);
   const weeks = Array.from({ length: WEEKS_SHOWN }, (_, i) => {
     const start = addDays(thisMonday, -7 * (WEEKS_SHOWN - 1 - i));
@@ -90,7 +89,6 @@ export default async function GoalOverviewPage({ params }: PageProps<"/goals/[id
   });
   const peak = Math.max(1, ...weeks.map((w) => w.done));
 
-  // A task that belongs to a goal below this one says which.
   const tag = (t: Task) => {
     const g = t.goal_id && t.goal_id !== goal.id ? byId.get(t.goal_id) : undefined;
     return g ? { title: g.title, horizon: g.horizon } : undefined;
@@ -136,7 +134,6 @@ export default async function GoalOverviewPage({ params }: PageProps<"/goals/[id
         </span>
       </PageTitle>
 
-      {/* Where it stands */}
       <Card className="space-y-5">
         <div className="flex items-center gap-4 sm:gap-6">
           <ProgressRing value={p} size={84} stroke={7} tone={isDone ? "moss" : goal.horizon} label={`${percent(p)} of ${goal.title}`}>
@@ -199,7 +196,6 @@ export default async function GoalOverviewPage({ params }: PageProps<"/goals/[id
         )}
       </Card>
 
-      {/* Rhythm */}
       {finished.length > 0 && (
         <Card>
           <CardHeader title="Rhythm" hint={`Tasks finished each week, the last ${WEEKS_SHOWN} weeks`} />
@@ -224,7 +220,6 @@ export default async function GoalOverviewPage({ params }: PageProps<"/goals/[id
         </Card>
       )}
 
-      {/* Sub-goals */}
       {children.length > 0 && (
         <Card>
           <CardHeader title="Sub-goals" />
@@ -254,7 +249,6 @@ export default async function GoalOverviewPage({ params }: PageProps<"/goals/[id
         </Card>
       )}
 
-      {/* Habits */}
       {habits.length > 0 && (
         <Card>
           <CardHeader title="Habits" hint="What you repeat for this goal" />
@@ -282,7 +276,6 @@ export default async function GoalOverviewPage({ params }: PageProps<"/goals/[id
         </Card>
       )}
 
-      {/* Tasks */}
       <Card>
         <CardHeader title="Open tasks" hint={open.length === 0 ? undefined : `${open.length} to do`} action={active ? <AddTaskButton goalId={goal.id}>Add</AddTaskButton> : undefined} />
         {open.length === 0 ? (

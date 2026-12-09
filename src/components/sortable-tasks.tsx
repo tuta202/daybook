@@ -11,7 +11,6 @@ import type { Horizon, Task } from "@/lib/types";
 
 export type SortableItem = { task: Task; goal?: { title: string; horizon: Horizon }; canPin: boolean };
 
-/** A list only moves up and down. */
 const verticalOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
 function SortableRow({ item, today, handle, index, count, onMove }: { item: SortableItem; today: string; handle: boolean; index: number; count: number; onMove: (id: string, delta: -1 | 1) => void }) {
@@ -40,11 +39,6 @@ function SortableRow({ item, today, handle, index, count, onMove }: { item: Sort
   );
 }
 
-/**
- * The tasks of one list (the pinned ones, the rest of today, or one planned day) that can be dragged into order: by the grip on the
- * left with a mouse, finger or pen, or with the keyboard (Space to pick up, arrows to move, Space to drop, Esc to cancel).
- * The new order shows at once and is saved in the background; `children` (the empty slots) stay below the tasks.
- */
 export function SortableTasks({ day, today, items, children }: { day: string; today: string; items: SortableItem[]; children?: ReactNode }) {
   const [ids, setIds] = useOptimistic(items.map((i) => i.task.id));
   const [, start] = useTransition();

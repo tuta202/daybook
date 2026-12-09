@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-// Everything this person has stored in Daybook, as one JSON file. RLS limits every query to their own rows.
+// RLS limits every query to this person's rows.
 export async function GET() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();

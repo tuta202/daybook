@@ -35,7 +35,6 @@ export function habitsFor(day: string, habits: Habit[], logs: HabitLog[]): Habit
     });
 }
 
-/** Week summary of one habit: how many times it was done against how many were wanted. */
 export function weekScore(habit: Habit, logs: HabitLog[], day: string) {
   const week = new Set(weekDays(day));
   const done = logs.filter((l) => l.habit_id === habit.id && week.has(l.day)).length;

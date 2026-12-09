@@ -7,16 +7,13 @@ import { Icon } from "@/components/icons";
 const TOAST_EVENT = "daybook:toast";
 
 type Tone = "ok" | "error";
-/** A button on the toast ("Undo"); the toast stays a little longer so there is time to use it. */
 type ToastAction = { label: string; run: () => void | Promise<void> };
 type ToastState = { message: string; tone: Tone; action?: ToastAction; at: number };
 
-/** Says something short at the bottom of the screen (a task moved, a change that did not save). Shown by <Toaster />. */
 export function showToast(message: string, tone: Tone = "ok", action?: ToastAction) {
   if (message) window.dispatchEvent(new CustomEvent<Omit<ToastState, "at">>(TOAST_EVENT, { detail: { message, tone, action } }));
 }
 
-/** Shows what a task action answered; when it can be taken back, the toast offers "Undo". */
 export function toastResult(r: TaskResult) {
   const { undo } = r;
   showToast(

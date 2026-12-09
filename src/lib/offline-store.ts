@@ -1,7 +1,6 @@
 import { parseQueue, withOp, type NewOp, type QueuedOp } from "@/lib/offline-queue";
 
-// The queue lives in localStorage (it survives a reload and a closed tab) and is read through useSyncExternalStore, so every part
-// of the screen that cares (a ticked row, the banner) follows it. Browser only: nothing here runs on the server.
+// Browser only. Read through useSyncExternalStore, so every part of the screen follows the queue.
 
 const KEY = "daybook:queue:v1";
 export const EMPTY: QueuedOp[] = [];
