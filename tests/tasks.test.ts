@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FOCUS_LIMIT, dayWords, planMove } from "../src/lib/tasks";
+import { FOCUS_LIMIT, dayWords, leftOverWords, planMove } from "../src/lib/tasks";
 
 const today = "2026-12-09"; // a Wednesday
 const open = { day: "2026-12-10", is_focus: false, done_at: null };
@@ -9,6 +9,14 @@ describe("dayWords", () => {
     expect(dayWords("2026-12-09", today)).toBe("today");
     expect(dayWords("2026-12-10", today)).toBe("tomorrow");
     expect(dayWords("2026-12-12", today)).toBe("Sat 12 Dec");
+  });
+});
+
+describe("leftOverWords", () => {
+  it("says where a left-over task comes from and how long it has waited", () => {
+    expect(leftOverWords("2026-12-08", today)).toBe("From yesterday");
+    expect(leftOverWords("2026-12-05", today)).toBe("From Sat 5 Dec · 4 days ago");
+    expect(leftOverWords("2026-11-30", today)).toBe("From Mon 30 Nov · 9 days ago");
   });
 });
 

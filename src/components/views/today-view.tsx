@@ -9,7 +9,7 @@ import { SortableTasks, type SortableItem } from "@/components/sortable-tasks";
 import { TaskRow } from "@/components/task-row";
 import { Card, CardHeader, Chip, EmptyState, HORIZON_STYLE, Kbd, ProgressBar, ProgressRing, iconButtonClass, pillButtonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { FOCUS_LIMIT } from "@/lib/tasks";
+import { FOCUS_LIMIT, leftOverWords } from "@/lib/tasks";
 import { addDays, longDay, shortDay, weekDays, weekStart, weekdayShort } from "@/lib/dates";
 import { goalProgress, goalsForWeek, percent } from "@/lib/goals";
 import { habitsFor } from "@/lib/habits";
@@ -159,7 +159,7 @@ export function TodayView({ data }: { data: TodayData }) {
               <CardHeader title="Left over from earlier" hint="Bring back what still matters. The rest can go." />
               <ul className="-mx-1 sm:-mx-2">
                 {behind.map((t) => (
-                  <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={false} carried today={day} />
+                  <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={false} carried today={day} when={leftOverWords(t.day, day)} />
                 ))}
               </ul>
             </Card>

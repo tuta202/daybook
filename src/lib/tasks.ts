@@ -1,4 +1,4 @@
-import { PLAN_AHEAD_DAYS, addDays, shortDay, weekdayShort } from "@/lib/dates";
+import { PLAN_AHEAD_DAYS, addDays, daysBetween, shortDay, weekdayShort } from "@/lib/dates";
 
 /** How many tasks can be pinned ("the 3 that matter") on one day. The database trigger `daybook_limit_focus` enforces the same number. */
 export const FOCUS_LIMIT = 3;
@@ -8,6 +8,13 @@ export function dayWords(day: string, todayDay: string): string {
   if (day === todayDay) return "today";
   if (day === addDays(todayDay, 1)) return "tomorrow";
   return `${weekdayShort(day)} ${shortDay(day)}`;
+}
+
+/** Where a left-over task comes from and how long it has waited: "From yesterday", "From Sat 5 Dec · 4 days ago". */
+export function leftOverWords(day: string, todayDay: string): string {
+  const ago = daysBetween(day, todayDay);
+  if (ago <= 1) return "From yesterday";
+  return `From ${weekdayShort(day)} ${shortDay(day)} · ${ago} days ago`;
 }
 
 export type MovePlan = { ok: false; message: string } | { ok: true; same: true; message: string } | { ok: true; same: false; keepPin: boolean; message: string };
