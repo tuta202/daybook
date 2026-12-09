@@ -11,7 +11,7 @@ export function SignInForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(signIn, null);
   const submit = useSubmit(action);
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form method="post" onSubmit={submit} className="space-y-5">
       <Field label="Email">
         <input name="email" type="email" autoComplete="email" required autoFocus placeholder="you@example.com" className={inputClass} />
       </Field>

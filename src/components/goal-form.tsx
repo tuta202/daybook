@@ -64,7 +64,7 @@ export function GoalForm({ id, initial, candidates, today }: { id: string | null
   const when = periodLabel(horizon, due);
 
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form method="post" onSubmit={submit} className="space-y-6">
       <Field label="What do you want to achieve?">
         <input name="title" required maxLength={200} autoFocus={id === null} defaultValue={initial.title} className={cn(inputClass, "min-h-14 text-lg lg:min-h-14 lg:text-lg")} placeholder="Read 12 books, run a 10k, ship the side project…" />
       </Field>

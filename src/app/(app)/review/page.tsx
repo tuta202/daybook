@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { addDays, isDay, weekStart } from "@/lib/dates";
 import { today } from "@/lib/tz";
 import { GOAL_COLUMNS, HABIT_COLUMNS, type Goal, type Habit, type HabitLog, type Task } from "@/lib/types";
+import { PageTransition } from "@/components/page-transition";
 
 export const metadata: Metadata = { title: "Review" };
 
@@ -23,15 +24,17 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
   ]);
 
   return (
-    <ReviewView
-      data={{
-        start,
-        today: todayDay,
-        tasks: (tasksRes.data ?? []) as Task[],
-        goals: (goalsRes.data ?? []) as Goal[],
-        habits: (habitsRes.data ?? []) as Habit[],
-        logs: (logsRes.data ?? []) as HabitLog[],
-      }}
-    />
+    <PageTransition>
+      <ReviewView
+        data={{
+          start,
+          today: todayDay,
+          tasks: (tasksRes.data ?? []) as Task[],
+          goals: (goalsRes.data ?? []) as Goal[],
+          habits: (habitsRes.data ?? []) as Habit[],
+          logs: (logsRes.data ?? []) as HabitLog[],
+        }}
+      />
+    </PageTransition>
   );
 }

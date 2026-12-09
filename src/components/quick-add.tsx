@@ -99,7 +99,7 @@ export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | 
         }}
         className="sheet m-0 mt-auto w-full max-w-none overflow-visible [@media(max-height:640px)]:overflow-y-auto rounded-t-[1.75rem] border-0 bg-card p-0 shadow-pop sm:m-auto sm:max-w-[28rem] sm:rounded-[1.75rem]"
       >
-        <form ref={formRef} onSubmit={submit} className="space-y-5 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
+        <form ref={formRef} method="post" onSubmit={submit} className="space-y-5 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
           <div className="mx-auto -mt-1 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
           <div className="flex items-center justify-between gap-3">
             <h2 id="quick-add-title" className="text-2xl">

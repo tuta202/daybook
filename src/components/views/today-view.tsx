@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { bumpGoal, setGoalStatus } from "@/app/actions/goals";
+import { CelebrateOnSubmit, FocusCelebration } from "@/components/celebrate";
 import { AddTaskButton, EmptySlot } from "@/components/empty-slot";
 import { HabitRow } from "@/components/habit-row";
 import { Icon } from "@/components/icons";
@@ -109,10 +110,10 @@ export function TodayView({ data }: { data: TodayData }) {
         {/* One number, said the same way everywhere: how many of today's tasks are done (the week strip below counts the same). */}
         <div className="flex shrink-0 items-center gap-2.5 rounded-2xl bg-card py-2 pl-2 pr-3.5 shadow-card sm:gap-3 sm:pr-4">
           <ProgressRing value={tasks.length ? tasksDone / tasks.length : 0} size={48} stroke={5} tone={allDone ? "moss" : "accent"} label={`${tasksDone} of ${tasks.length} tasks done today`}>
-            {allDone ? <Icon name="check" size={20} strokeWidth={3} className="text-moss" /> : <span className="text-sm font-bold tabular-nums">{tasksDone}</span>}
+            {allDone ? <Icon name="check" size={20} strokeWidth={3} className="animate-pop text-moss" /> : <span key={tasksDone} className="animate-count text-sm font-bold tabular-nums">{tasksDone}</span>}
           </ProgressRing>
           <div className="text-sm leading-tight">
-            <p className="whitespace-nowrap font-semibold">{tasks.length === 0 ? "No tasks yet" : allDone ? "All done" : `${tasksDone} of ${tasks.length} done`}</p>
+            <p key={`${tasksDone}/${tasks.length}`} className="animate-count whitespace-nowrap font-semibold">{tasks.length === 0 ? "No tasks yet" : allDone ? "All done" : `${tasksDone} of ${tasks.length} done`}</p>
             <p className="hidden text-xs text-muted sm:block">{tasks.length === 0 ? "Plan your day" : focus.length ? `${focusDone} of ${focus.length} that matter` : "Nothing pinned"}</p>
           </div>
         </div>
@@ -123,13 +124,14 @@ export function TodayView({ data }: { data: TodayData }) {
       {/* On a phone the cards run in one column in the order of the `order-*` classes; on a desktop the two wrappers become columns. */}
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_21.5rem] lg:items-start lg:gap-6">
         <div className="contents lg:flex lg:flex-col lg:gap-6">
-          <Card className="order-1 bg-gradient-to-br from-accent-soft/60 via-card to-card">
+          <Card className="relative order-1 bg-gradient-to-br from-accent-soft/60 via-card to-card">
+            <FocusCelebration day={day} ids={focus.map((t) => t.id)} doneIds={focus.filter((t) => t.done_at).map((t) => t.id)} />
             <CardHeader
               title={`The ${FOCUS_LIMIT} that matter`}
               hint="What would make today a good day?"
               action={
                 focus.length > 0 && (
-                  <Chip tone={focusDone === focus.length ? "moss" : "accent"} className="mt-0.5 shrink-0 whitespace-nowrap tabular-nums">
+                  <Chip key={`${focusDone}/${focus.length}`} tone={focusDone === focus.length ? "moss" : "accent"} className="mt-0.5 shrink-0 animate-count whitespace-nowrap tabular-nums">
                     {focusDone === focus.length ? "All done" : `${focusDone} of ${focus.length} done`}
                   </Chip>
                 )
@@ -265,12 +267,15 @@ export function TodayView({ data }: { data: TodayData }) {
                           </p>
                         </div>
                         {g.target_value ? (
-                          <form action={bumpGoal.bind(null, g.id, 1)}>
-                            <SubmitButton raw aria-label={`Add one to ${g.title}`} className={pillButtonClass}>
-                              +1
-                            </SubmitButton>
-                          </form>
+                          <CelebrateOnSubmit finishes={Number(g.current_value) + 1 >= Number(g.target_value)}>
+                            <form action={bumpGoal.bind(null, g.id, 1)}>
+                              <SubmitButton raw aria-label={`Add one to ${g.title}`} className={pillButtonClass}>
+                                +1
+                              </SubmitButton>
+                            </form>
+                          </CelebrateOnSubmit>
                         ) : null}
+                        <CelebrateOnSubmit finishes>
                         <form action={setGoalStatus.bind(null, g.id, "done")}>
                           <button type="submit" aria-label={`Mark done: ${g.title}`} title="Mark done" className="group/tick flex size-11 items-center justify-center rounded-xl lg:size-9">
                             <span className="flex size-6 items-center justify-center rounded-full border-2 border-line-strong text-transparent transition-colors group-hover/tick:border-moss group-hover/tick:bg-moss-soft group-hover/tick:text-moss">
@@ -278,6 +283,7 @@ export function TodayView({ data }: { data: TodayData }) {
                             </span>
                           </button>
                         </form>
+                        </CelebrateOnSubmit>
                       </div>
                       <div className="mt-2 flex items-center gap-2.5">
                         <div className="flex-1">

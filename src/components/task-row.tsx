@@ -1,7 +1,8 @@
 "use client";
 
-import { useOptimistic, useTransition, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type Ref } from "react";
+import { useOptimistic, useRef, useTransition, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type Ref } from "react";
 import { moveTask, setFocus } from "@/app/actions/tasks";
+import { announceTick } from "@/components/celebrate";
 import { Icon } from "@/components/icons";
 import { tickTask, useQueuedTick } from "@/components/offline";
 import { TaskMenu } from "@/components/task-menu";
@@ -44,6 +45,7 @@ export function TaskRow({ task, goal, canPin, carried, today, drag, when }: { ta
   const queued = useQueuedTick(task.id);
   const [done, setDone] = useOptimistic(queued ?? Boolean(task.done_at));
   const [moving, startMove] = useTransition();
+  const tick = useRef<HTMLButtonElement>(null);
   // While a move or delete is on its way to the server the row already folds away (it holds its height for the animation);
   // if the server refuses, this goes back to null and the row is simply there again.
   const [leavingFrom, setLeavingFrom] = useOptimistic<number | null>(null);
@@ -79,10 +81,12 @@ export function TaskRow({ task, goal, canPin, carried, today, drag, when }: { ta
       <form
         action={async () => {
           setDone(!done);
+          announceTick(task.id, !done, tick.current);
           await tickTask(task.id, !done);
         }}
       >
         <button
+          ref={tick}
           type="submit"
           role="checkbox"
           aria-checked={done}
@@ -94,7 +98,16 @@ export function TaskRow({ task, goal, canPin, carried, today, drag, when }: { ta
       </form>
 
       <div className="min-w-0 flex-1 py-2.5">
-        <p className={cn("break-words text-[0.9375rem] leading-snug transition-colors sm:text-base", done ? "text-faint line-through decoration-faint/50" : "text-ink")}>{task.title}</p>
+        <p className="break-words text-[0.9375rem] leading-snug sm:text-base">
+          <span
+            className={cn(
+              "bg-no-repeat transition-[background-size,color] duration-300 ease-out [background-image:linear-gradient(currentColor,currentColor)] [background-position:0_55%] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]",
+              done ? "text-faint [background-size:100%_1.5px]" : "text-ink [background-size:0%_1.5px]",
+            )}
+          >
+            {task.title}
+          </span>
+        </p>
         {when && <p className="mt-0.5 text-xs font-medium text-faint">{when}</p>}
         {goal && (
           <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-muted">

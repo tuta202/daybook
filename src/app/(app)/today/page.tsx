@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { PLAN_AHEAD_DAYS, addDays, weekDays } from "@/lib/dates";
 import { today } from "@/lib/tz";
 import { GOAL_COLUMNS, HABIT_COLUMNS, TASK_COLUMNS, type Goal, type Habit, type HabitLog, type Task } from "@/lib/types";
+import { PageTransition } from "@/components/page-transition";
 
 export const metadata: Metadata = { title: "Today" };
 
@@ -26,18 +27,20 @@ export default async function TodayPage() {
   ]);
 
   return (
-    <TodayView
-      data={{
-        day,
-        hour: hourIn(tz),
-        tasks: (tasksRes.data ?? []) as Task[],
-        behind: (behindRes.data ?? []) as Task[],
-        goals: (goalsRes.data ?? []) as Goal[],
-        habits: (habitsRes.data ?? []) as Habit[],
-        logs: (logsRes.data ?? []) as HabitLog[],
-        upcoming: (upcomingRes.data ?? []) as Task[],
-        weekTasks: (weekRes.data ?? []) as Pick<Task, "day" | "done_at">[],
-      }}
-    />
+    <PageTransition>
+      <TodayView
+        data={{
+          day,
+          hour: hourIn(tz),
+          tasks: (tasksRes.data ?? []) as Task[],
+          behind: (behindRes.data ?? []) as Task[],
+          goals: (goalsRes.data ?? []) as Goal[],
+          habits: (habitsRes.data ?? []) as Habit[],
+          logs: (logsRes.data ?? []) as HabitLog[],
+          upcoming: (upcomingRes.data ?? []) as Task[],
+          weekTasks: (weekRes.data ?? []) as Pick<Task, "day" | "done_at">[],
+        }}
+      />
+    </PageTransition>
   );
 }

@@ -21,6 +21,9 @@ export function Shell({ email, quickAdd, children }: { email: string; quickAdd: 
   const pathname = usePathname();
   const under = (p: string, href: string) => p === href || p.startsWith(`${href}/`);
   const active = (n: (typeof NAV)[number]) => [n.href, ...(n.also ?? [])].some((h) => under(pathname, h));
+  const current = NAV.findIndex(active);
+  // The page slides the way the tabs run: towards Review is forward, towards Today is back.
+  const slide = (i: number) => (current < 0 || i === current ? undefined : [i > current ? "nav-forward" : "nav-back"]);
   const initial = (email.trim()[0] ?? "?").toUpperCase();
 
   return (
@@ -46,12 +49,13 @@ export function Shell({ email, quickAdd, children }: { email: string; quickAdd: 
         </button>
 
         <nav aria-label="Main" className="flex flex-col gap-1">
-          {NAV.map((n) => {
+          {NAV.map((n, i) => {
             const on = active(n);
             return (
               <Link
                 key={n.href}
                 href={n.href}
+                transitionTypes={slide(i)}
                 aria-current={on ? "page" : undefined}
                 className={cn(
                   "group flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.9375rem] font-medium transition-[background-color,box-shadow,color]",
@@ -95,12 +99,13 @@ export function Shell({ email, quickAdd, children }: { email: string; quickAdd: 
         className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 rounded-3xl bg-card/85 p-1.5 shadow-pop backdrop-blur-xl lg:hidden"
       >
         <div className="mx-auto flex max-w-sm">
-          {NAV.map((n) => {
+          {NAV.map((n, i) => {
             const on = active(n);
             return (
               <Link
                 key={n.href}
                 href={n.href}
+                transitionTypes={slide(i)}
                 aria-current={on ? "page" : undefined}
                 className={cn("flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[0.6875rem] font-semibold transition-colors", on ? "bg-accent-soft text-accent" : "text-muted active:bg-ink/5")}
               >

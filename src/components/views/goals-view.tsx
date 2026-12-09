@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { bumpGoal, setGoalStatus } from "@/app/actions/goals";
+import { CelebrateOnSubmit } from "@/components/celebrate";
 import { Icon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
 import { Card, Chip, EmptyState, HORIZON_STYLE, HorizonChip, LinkButton, PageTitle, ProgressRing, pillButtonClass } from "@/components/ui";
@@ -65,11 +66,13 @@ function GoalNode({ goal, kids, progress, depth, today }: { goal: Goal; kids: Ma
               </form>
             )}
             {goal.status === "active" && goal.target_value && (
-              <form action={bumpGoal.bind(null, goal.id, 1)}>
-                <SubmitButton raw className={pillButtonClass} aria-label={`Add one to ${goal.title}`}>
-                  +1
-                </SubmitButton>
-              </form>
+              <CelebrateOnSubmit finishes={Number(goal.current_value) + 1 >= Number(goal.target_value)}>
+                <form action={bumpGoal.bind(null, goal.id, 1)}>
+                  <SubmitButton raw className={pillButtonClass} aria-label={`Add one to ${goal.title}`}>
+                    +1
+                  </SubmitButton>
+                </form>
+              </CelebrateOnSubmit>
             )}
             {goal.status === "active" && CHILD_HORIZON[goal.horizon] && (
               <Link href={`/goals/new?parent=${goal.id}`} className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft lg:min-h-8">
@@ -81,12 +84,14 @@ function GoalNode({ goal, kids, progress, depth, today }: { goal: Goal; kids: Ma
         </div>
 
         {wrapUp && (
+          <CelebrateOnSubmit finishes>
           <form action={setGoalStatus.bind(null, goal.id, "done")} className="mt-3">
             <SubmitButton raw className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-moss-soft px-4 text-sm font-semibold text-moss transition-colors hover:brightness-95 active:scale-[0.98] lg:min-h-10">
               <Icon name="check" size={16} strokeWidth={2.6} />
               Every sub-goal is done. Mark this done?
             </SubmitButton>
           </form>
+          </CelebrateOnSubmit>
         )}
       </div>
 

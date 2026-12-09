@@ -30,7 +30,7 @@ export function HabitForm({ id, initial, goals }: { id: string | null; initial: 
   const effective = Math.min(perWeek, Math.max(days.length, 1));
 
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form method="post" onSubmit={submit} className="space-y-6">
       <Field label="What will you do?">
         <input name="title" required maxLength={200} autoFocus={id === null} defaultValue={initial.title} className={cn(inputClass, "min-h-14 text-lg lg:min-h-14 lg:text-lg")} placeholder="Walk for 30 minutes" />
       </Field>

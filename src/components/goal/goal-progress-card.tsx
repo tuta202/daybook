@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { bumpGoal } from "@/app/actions/goals";
+import { CelebrateOnSubmit } from "@/components/celebrate";
 import { AddTaskButton } from "@/components/empty-slot";
 import { SubmitButton } from "@/components/submit-button";
 import { Card, ProgressBar, ProgressRing, pillButtonClass } from "@/components/ui";
@@ -59,11 +60,13 @@ export function GoalProgressCard({
                       </SubmitButton>
                     </form>
                   )}
-                  <form action={bumpGoal.bind(null, goal.id, 1)}>
-                    <SubmitButton raw className={pillButtonClass} aria-label={`Add one to ${goal.title}`}>
-                      +1
-                    </SubmitButton>
-                  </form>
+                  <CelebrateOnSubmit finishes={goal.status === "active" && Number(goal.current_value) + 1 >= Number(goal.target_value)}>
+                    <form action={bumpGoal.bind(null, goal.id, 1)}>
+                      <SubmitButton raw className={pillButtonClass} aria-label={`Add one to ${goal.title}`}>
+                        +1
+                      </SubmitButton>
+                    </form>
+                  </CelebrateOnSubmit>
                 </span>
               )}
             </div>

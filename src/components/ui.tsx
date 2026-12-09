@@ -86,7 +86,7 @@ export function ProgressBar({ value, label, tone = "accent", size = "md" }: { va
       aria-label={label ?? "Progress"}
       className={cn("w-full overflow-hidden rounded-full bg-ink/[0.07]", size === "sm" ? "h-1.5" : "h-2")}
     >
-      <div className={cn("h-full animate-[grow_0.7s_cubic-bezier(0.2,0.8,0.2,1)_both] rounded-full", BAR_TONE[tone])} style={{ width: `${pct}%`, minWidth: pct > 0 ? "0.5rem" : 0 }} />
+      <div className={cn("h-full animate-[grow_0.7s_cubic-bezier(0.2,0.8,0.2,1)_both] rounded-full transition-[width,background-color] duration-700 ease-out", BAR_TONE[tone])} style={{ width: `${pct}%`, minWidth: pct > 0 ? "0.5rem" : 0 }} />
     </div>
   );
 }

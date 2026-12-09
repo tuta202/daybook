@@ -89,6 +89,8 @@
   --animate-toast: toast 3.6s ease both;
   --animate-leave: leave 0.22s cubic-bezier(0.4, 0, 1, 1) both;
   --animate-spin-slow: spin 0.8s linear infinite;
+  --animate-cheer: cheer 3.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-count: count 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes rise {
@@ -125,6 +127,41 @@
   from { stroke-dashoffset: 24; }
   to { stroke-dashoffset: 0; }
 }
+@keyframes cheer {
+  0% { opacity: 0; transform: translateY(-6px) scale(0.85); }
+  9% { opacity: 1; transform: none; }
+  88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-4px) scale(0.97); }
+}
+/* A number that changed slides up into place. */
+@keyframes count {
+  from { opacity: 0; transform: translateY(45%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shine {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.bar-shine { position: relative; overflow: hidden; }
+.bar-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7), transparent);
+  animation: shine 0.9s ease-out 2;
+}
+
+/* Moving between Today, Goals and Review: the page slides the way the tab bar points; the bars themselves stay put.
+   Only navigations tagged by the tab bar animate (see PageTransition), never a refresh after a tick. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
+::view-transition-old(.nav-forward) { --slide: -40px; animation: 140ms ease-in both vt-fade reverse, 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both vt-slide reverse; }
+::view-transition-new(.nav-forward) { --slide: 40px; animation: 200ms ease-out 100ms both vt-fade, 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both vt-slide; }
+::view-transition-old(.nav-back) { --slide: 40px; animation: 140ms ease-in both vt-fade reverse, 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both vt-slide reverse; }
+::view-transition-new(.nav-back) { --slide: -40px; animation: 200ms ease-out 100ms both vt-fade, 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both vt-slide; }
+@keyframes vt-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vt-slide { from { translate: var(--slide) 0; } to { translate: 0 0; } }
 
 html {
   background: var(--paper);
@@ -199,4 +236,5 @@ dialog.sheet[open]::backdrop { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

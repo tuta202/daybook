@@ -3,6 +3,7 @@ import { GoalsView } from "@/components/views/goals-view";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/tz";
 import { GOAL_COLUMNS, HABIT_COLUMNS, type Goal, type Habit } from "@/lib/types";
+import { PageTransition } from "@/components/page-transition";
 
 export const metadata: Metadata = { title: "Goals" };
 
@@ -13,5 +14,9 @@ export default async function GoalsPage() {
     supabase.from("daybook_goals").select(GOAL_COLUMNS),
     supabase.from("daybook_habits").select(HABIT_COLUMNS).is("archived_at", null).order("created_at"),
   ]);
-  return <GoalsView goals={(goalRows ?? []) as Goal[]} habits={(habitRows ?? []) as Habit[]} today={day} />;
+  return (
+    <PageTransition>
+      <GoalsView goals={(goalRows ?? []) as Goal[]} habits={(habitRows ?? []) as Habit[]} today={day} />
+    </PageTransition>
+  );
 }

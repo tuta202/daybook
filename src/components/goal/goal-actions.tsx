@@ -1,4 +1,5 @@
 import { setGoalStatus } from "@/app/actions/goals";
+import { CelebrateOnSubmit } from "@/components/celebrate";
 import { Icon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
 import { LinkButton } from "@/components/ui";
@@ -16,12 +17,14 @@ export function GoalActions({ goal }: { goal: Goal }) {
         </LinkButton>
       )}
       {active ? (
-        <form action={setGoalStatus.bind(null, goal.id, "done")}>
-          <SubmitButton variant="soft">
-            <Icon name="check" size={18} strokeWidth={2.4} />
-            Mark as done
-          </SubmitButton>
-        </form>
+        <CelebrateOnSubmit finishes>
+          <form action={setGoalStatus.bind(null, goal.id, "done")}>
+            <SubmitButton variant="soft">
+              <Icon name="check" size={18} strokeWidth={2.4} />
+              Mark as done
+            </SubmitButton>
+          </form>
+        </CelebrateOnSubmit>
       ) : (
         <form action={setGoalStatus.bind(null, goal.id, "active")}>
           <SubmitButton variant="secondary">Reopen</SubmitButton>
