@@ -96,6 +96,7 @@ export function TodayView({ data }: { data: TodayData }) {
   const weekGoals = goalsForWeek(goals, day);
   const thisWeekStart = weekStart(day);
   const tasksDone = tasks.filter((t) => t.done_at).length;
+  const allDone = tasks.length > 0 && tasksDone === tasks.length;
   // Planned days, soonest first; each keeps its own limit of three pinned tasks.
   const ahead = [...new Set(upcoming.map((t) => t.day))].sort().map((d) => {
     const mine = upcoming.filter((t) => t.day === d);
@@ -110,13 +111,14 @@ export function TodayView({ data }: { data: TodayData }) {
           <p className="mb-1 text-sm font-medium text-faint">{greeting(data.hour)}</p>
           <h1 className="text-[2rem] leading-[1.1] sm:text-[2.5rem]">{longDay(day)}</h1>
         </div>
-        <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-card py-2 pl-2 pr-4 shadow-card">
-          <ProgressRing value={focus.length ? focusDone / FOCUS_LIMIT : 0} size={48} stroke={5} tone={focusDone === FOCUS_LIMIT ? "moss" : "accent"} label={`${focusDone} of ${FOCUS_LIMIT} focus tasks done`}>
-            <span className="text-sm font-bold tabular-nums">{focusDone}</span>
+        {/* One number, said the same way everywhere: how many of today's tasks are done (the week strip below counts the same). */}
+        <div className="flex shrink-0 items-center gap-2.5 rounded-2xl bg-card py-2 pl-2 pr-3.5 shadow-card sm:gap-3 sm:pr-4">
+          <ProgressRing value={tasks.length ? tasksDone / tasks.length : 0} size={48} stroke={5} tone={allDone ? "moss" : "accent"} label={`${tasksDone} of ${tasks.length} tasks done today`}>
+            {allDone ? <Icon name="check" size={20} strokeWidth={3} className="text-moss" /> : <span className="text-sm font-bold tabular-nums">{tasksDone}</span>}
           </ProgressRing>
-          <div className="hidden text-sm leading-tight sm:block">
-            <p className="font-semibold">{focusDone === FOCUS_LIMIT ? `All ${FOCUS_LIMIT} done` : `${focusDone} of ${FOCUS_LIMIT} focus`}</p>
-            <p className="text-xs text-muted">{tasks.length === 0 ? "No tasks yet" : `${tasksDone} of ${tasks.length} tasks done`}</p>
+          <div className="text-sm leading-tight">
+            <p className="whitespace-nowrap font-semibold">{tasks.length === 0 ? "No tasks yet" : allDone ? "All done" : `${tasksDone} of ${tasks.length} done`}</p>
+            <p className="hidden text-xs text-muted sm:block">{tasks.length === 0 ? "Plan your day" : focus.length ? `${focusDone} of ${focus.length} that matter` : "Nothing pinned"}</p>
           </div>
         </div>
       </header>
@@ -131,9 +133,11 @@ export function TodayView({ data }: { data: TodayData }) {
               title={`The ${FOCUS_LIMIT} that matter`}
               hint="What would make today a good day?"
               action={
-                <Chip tone={focusDone === FOCUS_LIMIT ? "moss" : "accent"} className="mt-0.5 tabular-nums">
-                  {focus.length} / {FOCUS_LIMIT}
-                </Chip>
+                focus.length > 0 && (
+                  <Chip tone={focusDone === focus.length ? "moss" : "accent"} className="mt-0.5 shrink-0 whitespace-nowrap tabular-nums">
+                    {focusDone === focus.length ? "All done" : `${focusDone} of ${focus.length} done`}
+                  </Chip>
+                )
               }
             />
             <SortableTasks day={day} today={day} items={itemsOf(focus, false)}>
