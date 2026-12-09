@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic } from "react";
-import { toggleHabit } from "@/app/actions";
+import { tickHabit, useQueuedHabit } from "@/components/offline";
 import { Tick } from "@/components/task-row";
 import { cn } from "@/lib/cn";
 import { describeCadence, type HabitToday } from "@/lib/habits";
@@ -20,7 +20,8 @@ function WeekDots({ done, total }: { done: number; total: number }) {
 /** A habit due today: tick it (answers at once, the server catches up) and see how the week is going. */
 export function HabitRow({ item, day }: { item: HabitToday; day: string }) {
   const { habit, state, doneThisWeek } = item;
-  const [done, setDone] = useOptimistic(state === "done");
+  const queued = useQueuedHabit(habit.id, day);
+  const [done, setDone] = useOptimistic(queued ?? state === "done");
   const quiet = !done && (state === "rest" || state === "met");
   // The week count moves with the tick, so the dots do not lag behind it.
   const shown = Math.max(0, doneThisWeek + (done ? 1 : 0) - (state === "done" ? 1 : 0));
@@ -30,7 +31,7 @@ export function HabitRow({ item, day }: { item: HabitToday; day: string }) {
       <form
         action={async () => {
           setDone(!done);
-          await toggleHabit(habit.id, day, !done);
+          await tickHabit(habit.id, day, !done);
         }}
       >
         <button type="submit" role="checkbox" aria-checked={done} aria-label={`${done ? "Undo" : "Log"}: ${habit.title}`} className="group/tick flex size-11 items-center justify-center rounded-xl lg:size-10">

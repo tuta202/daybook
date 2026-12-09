@@ -20,12 +20,12 @@ export function EmptySlot({ n }: { n: number }) {
   );
 }
 
-/** Small "+ Add" for a card header: opens the same sheet, on today or tomorrow. */
-export function AddTaskButton({ when, children = "Add" }: { when?: "tomorrow"; children?: string }) {
+/** Small "+ Add" for a card header: opens the same sheet, on today or tomorrow, and for a goal when `goalId` is given. */
+export function AddTaskButton({ when, goalId, children = "Add" }: { when?: "tomorrow"; goalId?: string; children?: string }) {
   return (
     <button
       type="button"
-      onClick={() => openQuickAdd({ when })}
+      onClick={() => openQuickAdd({ when, goalId })}
       className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft active:scale-95 lg:min-h-9"
     >
       <Icon name="plus" size={16} strokeWidth={2.4} />

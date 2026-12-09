@@ -2,9 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { addTask, type FormState } from "@/app/actions";
+import type { FormState } from "@/app/actions";
 import { DatePicker, Field, Segmented, Select, ToggleRow } from "@/components/controls";
 import { Icon } from "@/components/icons";
+import { submitTask } from "@/components/offline";
 import { Button, Kbd, inputClass } from "@/components/ui";
 import { PLAN_AHEAD_DAYS, addDays } from "@/lib/dates";
 import { compareGoals, goalWhen } from "@/lib/goals";
@@ -17,7 +18,7 @@ export const QUICK_ADD_EVENT = "daybook:quick-add";
 export type When = "today" | "tomorrow" | "date";
 
 /** Opens the quick-add sheet from anywhere (the empty focus slots on Today use it); `when` picks the day it starts on. */
-export function openQuickAdd(opts: { focus?: boolean; when?: Exclude<When, "date"> } = {}) {
+export function openQuickAdd(opts: { focus?: boolean; when?: Exclude<When, "date">; goalId?: string } = {}) {
   window.dispatchEvent(new CustomEvent(QUICK_ADD_EVENT, { detail: opts }));
 }
 
@@ -27,27 +28,33 @@ export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | 
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const focusRef = useRef<HTMLInputElement>(null);
-  const [state, action, pending] = useActionState<FormState, FormData>(addTask, null);
+  const idRef = useRef<HTMLInputElement>(null);
+  // `submitTask` sends it now, or keeps it on the device when there is no network.
+  const [state, action, pending] = useActionState<FormState, FormData>((_prev, form) => submitTask(form), null);
   const submit = useSubmit(action);
   const [when, setWhen] = useState<When>("today");
   const [date, setDate] = useState("");
+  // A new `session` number makes the goal picker start over, on the goal the sheet was opened for (or none).
+  const [pick, setPick] = useState({ session: 0, goalId: "" });
   const tomorrow = addDays(today, 1);
   // The round "+" floats over the three main screens; on a form it would sit on top of the form itself.
   const showFab = ["/today", "/goals", "/review"].includes(usePathname());
 
   useEffect(() => {
-    const open = (focus: boolean, start: When = "today") => {
+    const open = (focus: boolean, start: When = "today", goalId = "") => {
       if (!dialog.current || dialog.current.open) return;
       formRef.current?.reset();
+      if (idRef.current) idRef.current.value = crypto.randomUUID(); // one id per sheet opening: a retry never adds the task twice
       setWhen(start);
       setDate("");
+      setPick((p) => ({ session: p.session + 1, goalId }));
       if (focusRef.current) focusRef.current.checked = focus;
       dialog.current.showModal();
       titleRef.current?.focus();
     };
     const onEvent = (e: Event) => {
-      const d = (e as CustomEvent<{ focus?: boolean; when?: When }>).detail;
-      open(Boolean(d?.focus), d?.when);
+      const d = (e as CustomEvent<{ focus?: boolean; when?: When; goalId?: string }>).detail;
+      open(Boolean(d?.focus), d?.when, d?.goalId);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== "n" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -107,6 +114,7 @@ export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | 
             </button>
           </div>
 
+          <input ref={idRef} type="hidden" name="id" />
           <Field label="What needs doing?">
             <input ref={titleRef} name="title" required maxLength={200} autoComplete="off" placeholder="Call the dentist, outline chapter 2…" className={cn(inputClass, "min-h-14 text-lg lg:min-h-14 lg:text-lg")} />
           </Field>
@@ -132,7 +140,7 @@ export function QuickAdd({ goals, today }: { goals: Pick<Goal, "id" | "title" | 
           )}
 
           <Field label="Which goal does it serve?" hint="Optional, but it is what keeps the day pointed somewhere." custom>
-            <Select name="goal_id" options={options} defaultValue="" />
+            <Select key={pick.session} name="goal_id" options={options} defaultValue={pick.goalId} />
           </Field>
 
           <ToggleRow inputRef={focusRef} name="is_focus" icon="star" label="One of the 3 that matter" hint={when === "today" ? "Pinned to the top of your day" : "Pinned to the top of that day"} />

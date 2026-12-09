@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { OfflineSync } from "@/components/offline";
 import { QuickAdd } from "@/components/quick-add";
 import { Shell } from "@/components/shell";
 import { Toaster } from "@/components/toaster";
@@ -18,6 +19,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <TimezoneSync known={known} current={tz} />
       {children}
       <Toaster />
+      <OfflineSync />
     </Shell>
   );
 }

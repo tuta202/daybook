@@ -1,10 +1,11 @@
 "use client";
 
-import { useOptimistic, useTransition, type ButtonHTMLAttributes, type CSSProperties, type Ref } from "react";
-import { moveTask, setFocus, toggleTask } from "@/app/actions";
+import { useOptimistic, useTransition, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type Ref } from "react";
+import { moveTask, setFocus } from "@/app/actions";
 import { Icon } from "@/components/icons";
+import { tickTask, useQueuedTick } from "@/components/offline";
 import { TaskMenu } from "@/components/task-menu";
-import { showToast } from "@/components/toaster";
+import { toastResult } from "@/components/toaster";
 import { HORIZON_STYLE, iconButtonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { Horizon, Task } from "@/lib/types";
@@ -28,31 +29,46 @@ export function Tick({ done, shape = "circle", muted }: { done: boolean; shape?:
   );
 }
 
-/** What a sortable list hands to a row: the node and style to put on the <li>, and the handle's props. */
+/** What a sortable list hands to a row: the node and style to put on the <li>, the handle's props, and "move up / down" for the menu. */
 export type RowDrag = {
   setNodeRef: Ref<HTMLLIElement>;
   style: CSSProperties;
   dragging: boolean;
   handle: ButtonHTMLAttributes<HTMLButtonElement>;
+  /** Lets a finger pick the row up by pressing and holding anywhere on it. */
+  rowTouch: HTMLAttributes<HTMLLIElement>;
+  up?: () => void;
+  down?: () => void;
 };
 
 /**
  * One task: tick it, pin it to the day's three, drag it into place, or open "⋯" to plan it for another day or delete it.
  * The tick answers immediately (optimistic) and the server catches up. `today` is today where the person is (the menu offers the other days).
  */
-export function TaskRow({ task, goal, canPin, carried, today, drag }: { task: Task; goal?: { title: string; horizon: Horizon }; canPin: boolean; carried?: boolean; today: string; drag?: RowDrag }) {
-  const [done, setDone] = useOptimistic(Boolean(task.done_at));
+export function TaskRow({ task, goal, canPin, carried, today, drag, when }: { task: Task; goal?: { title: string; horizon: Horizon }; canPin: boolean; carried?: boolean; today: string; drag?: RowDrag; when?: string }) {
+  // A tick that is still waiting to be sent (no network) wins over what the server last said.
+  const queued = useQueuedTick(task.id);
+  const [done, setDone] = useOptimistic(queued ?? Boolean(task.done_at));
   const [moving, startMove] = useTransition();
+  // While a move or delete is on its way to the server the row already folds away (it holds its height for the animation);
+  // if the server refuses, this goes back to null and the row is simply there again.
+  const [leavingFrom, setLeavingFrom] = useOptimistic<number | null>(null);
+  const leave = (from: Element | null) => setLeavingFrom(from?.closest<HTMLLIElement>("li")?.offsetHeight ?? 0);
+  const showPin = !carried && !done && (task.is_focus || canPin);
 
   return (
     <li
       ref={drag?.setNodeRef}
-      style={drag?.style}
+      style={leavingFrom === null ? drag?.style : ({ ...drag?.style, "--leave-h": `${leavingFrom}px` } as CSSProperties)}
+      inert={leavingFrom !== null}
+      {...drag?.rowTouch}
       className={cn(
         "group relative flex items-center gap-0.5 rounded-2xl pr-1 transition-colors hover:bg-sunken focus-within:bg-sunken sm:gap-1 sm:pr-2",
-        // The grip takes 1.5rem on the left; a row without one keeps the same room, so ticks line up across cards and when a list grows.
-        drag ? "pl-0" : "pl-6",
+        // On a desktop the grip takes 1.5rem on the left; a row without one keeps the same room, so ticks line up across cards and when a list
+        // grows. On a phone there is no grip (press and hold the row, or use the menu), so every row starts at the edge.
+        drag ? "pl-0 pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]" : "pl-0 lg:pl-6",
         drag?.dragging && "z-30 bg-card shadow-pop",
+        leavingFrom !== null && "animate-leave overflow-hidden",
       )}
     >
       {drag && (
@@ -61,7 +77,7 @@ export function TaskRow({ task, goal, canPin, carried, today, drag }: { task: Ta
           {...drag.handle}
           aria-label={`Reorder: ${task.title}`}
           title="Drag to reorder (or press Space, then the arrow keys)"
-          className="flex h-11 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-faint/70 transition-colors hover:text-ink focus-visible:text-ink active:cursor-grabbing lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
+          className="hidden h-11 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-faint/70 transition-colors hover:text-ink focus-visible:text-ink active:cursor-grabbing lg:flex lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
         >
           <Icon name="grip" size={18} strokeWidth={3} />
         </button>
@@ -69,7 +85,7 @@ export function TaskRow({ task, goal, canPin, carried, today, drag }: { task: Ta
       <form
         action={async () => {
           setDone(!done);
-          await toggleTask(task.id, !done);
+          await tickTask(task.id, !done);
         }}
       >
         <button
@@ -85,6 +101,7 @@ export function TaskRow({ task, goal, canPin, carried, today, drag }: { task: Ta
 
       <div className="min-w-0 flex-1 py-2.5">
         <p className={cn("break-words text-[0.9375rem] leading-snug transition-colors sm:text-base", done ? "text-faint line-through decoration-faint/50" : "text-ink")}>{task.title}</p>
+        {when && <p className="mt-0.5 text-xs font-medium text-faint">{when}</p>}
         {goal && (
           <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-muted">
             <span className={cn("size-1.5 shrink-0 rounded-full", HORIZON_STYLE[goal.horizon].dot)} />
@@ -95,12 +112,13 @@ export function TaskRow({ task, goal, canPin, carried, today, drag }: { task: Ta
           <button
             type="button"
             disabled={moving}
-            onClick={() =>
+            onClick={(e) => {
+              const button = e.currentTarget;
               startMove(async () => {
-                const r = await moveTask(task.id, today);
-                showToast(r.message, r.ok ? "ok" : "error");
-              })
-            }
+                leave(button);
+                toastResult(await moveTask(task.id, today));
+              });
+            }}
             className="mt-1.5 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent/10 active:scale-95 disabled:opacity-60"
           >
             <Icon name="arrowUp" size={14} strokeWidth={2.2} />
@@ -111,8 +129,14 @@ export function TaskRow({ task, goal, canPin, carried, today, drag }: { task: Ta
 
       {/* Row actions: always there on a touch screen; on a desktop they appear on hover and keyboard focus, and a pinned star stays. */}
       <div className="flex items-center">
-        {!carried && !done && (task.is_focus || canPin) && (
-          <form action={setFocus.bind(null, task.id, !task.is_focus)}>
+        {/* On a phone the star lives in the menu (the row has little room); a day planned ahead still shows that it is pinned. */}
+        {task.is_focus && task.day !== today && !done && (
+          <span className="mr-1 text-accent lg:hidden" title="Pinned to the 3 that matter">
+            <Icon name="star" size={16} fill="currentColor" />
+          </span>
+        )}
+        {showPin && (
+          <form action={setFocus.bind(null, task.id, !task.is_focus)} className="hidden lg:block">
             <button
               type="submit"
               className={cn(iconButtonClass, task.is_focus ? "text-accent" : "lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100")}
@@ -125,7 +149,7 @@ export function TaskRow({ task, goal, canPin, carried, today, drag }: { task: Ta
             </button>
           </form>
         )}
-        <TaskMenu task={task} today={today} />
+        <TaskMenu task={task} today={today} onLeave={leave} pin={showPin} moveUp={drag?.up} moveDown={drag?.down} />
       </div>
     </li>
   );

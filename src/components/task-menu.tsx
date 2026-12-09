@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { deleteTask, moveTask } from "@/app/actions";
+import { deleteTask, moveTask, setFocus } from "@/app/actions";
 import { ConfirmDialog } from "@/components/confirm-action";
 import { DatePicker } from "@/components/controls";
 import { Icon, type IconName } from "@/components/icons";
-import { showToast } from "@/components/toaster";
+import { toastResult } from "@/components/toaster";
 import { Button, iconButtonClass } from "@/components/ui";
 import { PLAN_AHEAD_DAYS, addDays } from "@/lib/dates";
 import { cn } from "@/lib/cn";
@@ -24,11 +24,12 @@ function MenuItem({ icon, label, onClick, disabled, danger }: { icon: IconName; 
 
 /**
  * The "⋯" of a task row: plan it for another day (today, tomorrow, any day in the next two weeks) or delete it.
- * A finished task can only be deleted: it stays on the day it was done. Moving says what happened in a toast, because the row leaves this list.
+ * A finished task can only be deleted: it stays on the day it was done. Moving says what happened in a toast, because the row leaves this list
+ * (`onLeave` lets the row fold away while the server works).
  */
-export function TaskMenu({ task, today }: { task: Task; today: string }) {
+export function TaskMenu({ task, today, onLeave, pin, moveUp, moveDown }: { task: Task; today: string; onLeave: (from: Element | null) => void; pin?: boolean; moveUp?: () => void; moveDown?: () => void }) {
   const [open, setOpen] = useState(false);
-  const [up, setUp] = useState(false);
+  const [above, setAbove] = useState(false);
   const [picking, setPicking] = useState(false);
   const [pending, start] = useTransition();
   const root = useRef<HTMLDivElement>(null);
@@ -53,7 +54,7 @@ export function TaskMenu({ task, today }: { task: Task; today: string }) {
 
   const openMenu = (focusLast = false) => {
     const r = button.current?.getBoundingClientRect();
-    if (r) setUp(window.innerHeight - r.bottom < 240 && r.top > window.innerHeight - r.bottom);
+    if (r) setAbove(window.innerHeight - r.bottom < 240 && r.top > window.innerHeight - r.bottom);
     setOpen(true);
     // Wait for the panel to exist, then put the keyboard on its first (or last) item.
     requestAnimationFrame(() => {
@@ -69,8 +70,8 @@ export function TaskMenu({ task, today }: { task: Task; today: string }) {
   const moveTo = (day: string) => {
     close(false);
     start(async () => {
-      const r = await moveTask(task.id, day);
-      showToast(r.message, r.ok ? "ok" : "error");
+      onLeave(root.current);
+      toastResult(await moveTask(task.id, day));
     });
   };
   // Deleting cannot be undone, so the menu item only asks; the red button in the dialog does it.
@@ -80,8 +81,19 @@ export function TaskMenu({ task, today }: { task: Task; today: string }) {
   };
   const remove = async () => {
     confirm.current?.close();
-    const r = await deleteTask(task.id);
-    showToast(r.message, r.ok ? "ok" : "error");
+    onLeave(root.current);
+    toastResult(await deleteTask(task.id));
+  };
+  // Reordering and pinning stay in the list (no row leaves), so there is nothing to wait for or to say.
+  const reorder = (run: () => void) => {
+    close(false);
+    run();
+  };
+  const togglePin = () => {
+    close(false);
+    start(async () => {
+      await setFocus(task.id, !task.is_focus);
+    });
   };
   const pickDate = () => {
     close(false);
@@ -140,8 +152,12 @@ export function TaskMenu({ task, today }: { task: Task; today: string }) {
           role="menu"
           aria-label={`Actions for ${task.title}`}
           onKeyDown={onKeyDown}
-          className={cn("absolute right-0 z-40 w-60 animate-menu rounded-2xl bg-card p-1.5 shadow-pop", up ? "bottom-full mb-1 origin-bottom-right" : "top-full mt-1 origin-top-right")}
+          className={cn("absolute right-0 z-40 w-60 animate-menu rounded-2xl bg-card p-1.5 shadow-pop", above ? "bottom-full mb-1 origin-bottom-right" : "top-full mt-1 origin-top-right")}
         >
+          {moveUp && <MenuItem icon="arrowUp" label="Move up" onClick={() => reorder(moveUp)} disabled={pending} />}
+          {moveDown && <MenuItem icon="arrowDown" label="Move down" onClick={() => reorder(moveDown)} disabled={pending} />}
+          {pin && <MenuItem icon="star" label={task.is_focus ? "Unpin from the 3 that matter" : "Pin to the 3 that matter"} onClick={togglePin} disabled={pending} />}
+          {(moveUp || moveDown || pin) && !done && <div role="separator" className="mx-2 my-1 h-px bg-line" />}
           {!done && task.day !== today && <MenuItem icon="arrowUp" label="Move to today" onClick={() => moveTo(today)} disabled={pending} />}
           {!done && task.day !== tomorrow && <MenuItem icon="arrowRight" label="Push to tomorrow" onClick={() => moveTo(tomorrow)} disabled={pending} />}
           {!done && <MenuItem icon="calendar" label="Pick another day…" onClick={pickDate} disabled={pending} />}
@@ -152,7 +168,7 @@ export function TaskMenu({ task, today }: { task: Task; today: string }) {
 
       <ConfirmDialog dialogRef={confirm} action={remove} title="Delete this task?" confirmLabel="Delete task">
         <p>
-          &ldquo;{task.title}&rdquo; will be gone for good.{done ? " It also leaves the count for the day it was done." : ""}
+          &ldquo;{task.title}&rdquo; will be removed.{done ? " It also leaves the count for the day it was done." : ""}
         </p>
       </ConfirmDialog>
 

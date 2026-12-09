@@ -9,7 +9,7 @@ export default function OfflinePage() {
         <Icon name="wifiOff" size={30} />
       </span>
       <h1 className="mb-2 text-3xl">You are offline</h1>
-      <p className="mb-6 text-muted">Daybook needs a connection to load your day. Your last changes are saved. Try again when you are back online.</p>
+      <p className="mb-6 text-muted">This page has not been opened on this device yet, so there is nothing to show. Screens you opened before still open, and ticks and new tasks wait on your device until you are back online.</p>
       <a href="/today" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 text-sm font-semibold text-on-accent shadow-button transition-colors hover:bg-accent-hover active:scale-[0.97]">
         Try again
       </a>

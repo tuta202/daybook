@@ -92,6 +92,7 @@
   --animate-draw: draw 0.28s ease-out 0.05s both;
   --animate-menu: menu 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-toast: toast 3.6s ease both;
+  --animate-leave: leave 0.22s cubic-bezier(0.4, 0, 1, 1) both;
   --animate-spin-slow: spin 0.8s linear infinite;
 }
 
@@ -112,6 +113,11 @@
   7% { opacity: 1; transform: none; }
   88% { opacity: 1; transform: none; }
   100% { opacity: 0; transform: translateY(4px); }
+}
+/* A task row that is moved to another day or deleted fades and folds away; --leave-h is its height when it started. */
+@keyframes leave {
+  from { opacity: 1; height: var(--leave-h); }
+  to { opacity: 0; height: 0; }
 }
 @keyframes grow {
   from { width: 0; }

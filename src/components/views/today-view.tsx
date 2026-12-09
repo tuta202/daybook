@@ -3,6 +3,7 @@ import { bumpGoal, setGoalStatus } from "@/app/actions";
 import { AddTaskButton, EmptySlot } from "@/components/empty-slot";
 import { HabitRow } from "@/components/habit-row";
 import { Icon } from "@/components/icons";
+import { PendingTasks } from "@/components/offline";
 import { SubmitButton } from "@/components/submit-button";
 import { SortableTasks, type SortableItem } from "@/components/sortable-tasks";
 import { TaskRow } from "@/components/task-row";
@@ -151,6 +152,7 @@ export function TodayView({ data }: { data: TodayData }) {
             ) : (
               <SortableTasks day={day} today={day} items={itemsOf(others, canPin)} />
             )}
+            <PendingTasks day={day} />
           </Card>
 
           {behind.length > 0 && (

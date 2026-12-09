@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon, Logo, type IconName } from "@/components/icons";
+import { settleBeforeSignOut } from "@/components/offline";
 import { openQuickAdd } from "@/components/quick-add";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Kbd } from "@/components/ui";
@@ -77,7 +78,16 @@ export function Shell({ email, quickAdd, children }: { email: string; quickAdd: 
           <p className="min-w-0 flex-1 truncate text-sm text-muted" title={email}>
             {email}
           </p>
-          <form action="/auth/signout" method="post">
+          <form
+            action="/auth/signout"
+            method="post"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              await settleBeforeSignOut();
+              form.submit();
+            }}
+          >
             <button type="submit" aria-label="Sign out" title="Sign out" className="flex size-9 items-center justify-center rounded-lg text-faint transition-colors hover:bg-ink/5 hover:text-ink">
               <Icon name="logout" size={18} />
             </button>

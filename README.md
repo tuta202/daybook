@@ -40,6 +40,5 @@ Local test account: create it through the auth admin API of the local stack, wit
 
 ## Not done yet
 
-- Writes made while offline are **not** queued. The service worker only keeps the app installable and shows an offline page. Doing it properly needs a small outbox and conflict rules.
+- Offline covers only part of the app. The service worker keeps the last copy of Today, Goals and Review (deleted at sign-out) so they open without a network, and a small outbox (`lib/offline-queue.ts`, `lib/offline-store.ts`, `components/offline.tsx`) keeps three kinds of change on the device and sends them when the connection is back: ticking a task, ticking a habit, adding a task. Everything else (moving, deleting, editing goals) needs a connection. Not tested on a real phone yet.
 - No password reset, no notifications, no AI. Add them once the basics have been used for a while.
-- Changes feel a little slow on a poor connection because ticking a task waits for the server (no optimistic update).
