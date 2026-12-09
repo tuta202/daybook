@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { deleteTask, moveTask } from "@/app/actions";
+import { ConfirmDialog } from "@/components/confirm-action";
 import { DatePicker } from "@/components/controls";
 import { Icon, type IconName } from "@/components/icons";
 import { showToast } from "@/components/toaster";
@@ -34,6 +35,7 @@ export function TaskMenu({ task, today }: { task: Task; today: string }) {
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
+  const confirm = useRef<HTMLDialogElement>(null);
   const menuId = useId();
   const tomorrow = addDays(today, 1);
   const done = Boolean(task.done_at);
@@ -71,12 +73,15 @@ export function TaskMenu({ task, today }: { task: Task; today: string }) {
       showToast(r.message, r.ok ? "ok" : "error");
     });
   };
-  const remove = () => {
+  // Deleting cannot be undone, so the menu item only asks; the red button in the dialog does it.
+  const askDelete = () => {
     close(false);
-    start(async () => {
-      const r = await deleteTask(task.id);
-      showToast(r.message, r.ok ? "ok" : "error");
-    });
+    confirm.current?.showModal();
+  };
+  const remove = async () => {
+    confirm.current?.close();
+    const r = await deleteTask(task.id);
+    showToast(r.message, r.ok ? "ok" : "error");
   };
   const pickDate = () => {
     close(false);
@@ -141,9 +146,15 @@ export function TaskMenu({ task, today }: { task: Task; today: string }) {
           {!done && task.day !== tomorrow && <MenuItem icon="arrowRight" label="Push to tomorrow" onClick={() => moveTo(tomorrow)} disabled={pending} />}
           {!done && <MenuItem icon="calendar" label="Pick another day…" onClick={pickDate} disabled={pending} />}
           {!done && <div role="separator" className="mx-2 my-1 h-px bg-line" />}
-          <MenuItem icon="trash" label="Delete task" onClick={remove} disabled={pending} danger />
+          <MenuItem icon="trash" label="Delete task" onClick={askDelete} disabled={pending} danger />
         </div>
       )}
+
+      <ConfirmDialog dialogRef={confirm} action={remove} title="Delete this task?" confirmLabel="Delete task">
+        <p>
+          &ldquo;{task.title}&rdquo; will be gone for good.{done ? " It also leaves the count for the day it was done." : ""}
+        </p>
+      </ConfirmDialog>
 
       <dialog
         ref={sheet}
