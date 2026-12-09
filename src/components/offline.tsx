@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { addTask, toggleHabit, toggleTask, type FormState } from "@/app/actions";
+import { toggleHabit } from "@/app/actions/habits";
+import { addTask, toggleTask } from "@/app/actions/tasks";
+import type { FormState } from "@/lib/action-types";
 import { Icon } from "@/components/icons";
 import { showToast } from "@/components/toaster";
 import { isNetworkError, type NewOp, type QueuedOp } from "@/lib/offline-queue";

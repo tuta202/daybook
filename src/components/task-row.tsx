@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type Ref } from "react";
-import { moveTask, setFocus } from "@/app/actions";
+import { moveTask, setFocus } from "@/app/actions/tasks";
 import { Icon } from "@/components/icons";
 import { tickTask, useQueuedTick } from "@/components/offline";
 import { TaskMenu } from "@/components/task-menu";

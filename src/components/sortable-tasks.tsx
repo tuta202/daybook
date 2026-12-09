@@ -4,7 +4,7 @@ import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useId, useOptimistic, useTransition, type ReactNode } from "react";
-import { reorderTasks } from "@/app/actions";
+import { reorderTasks } from "@/app/actions/tasks";
 import { TaskRow, type RowDrag } from "@/components/task-row";
 import { showToast } from "@/components/toaster";
 import type { Horizon, Task } from "@/lib/types";

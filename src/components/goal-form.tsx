@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { saveGoal, type FormState } from "@/app/actions";
+import { saveGoal } from "@/app/actions/goals";
+import type { FormState } from "@/lib/action-types";
 import { DatePicker, Field, Segmented, Select } from "@/components/controls";
 import { Icon } from "@/components/icons";
 import { Button, LinkButton, inputClass } from "@/components/ui";

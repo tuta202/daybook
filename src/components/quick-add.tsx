@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import type { FormState } from "@/app/actions";
+import type { FormState } from "@/lib/action-types";
 import { DatePicker, Field, Segmented, Select, ToggleRow } from "@/components/controls";
 import { Icon } from "@/components/icons";
 import { submitTask } from "@/components/offline";

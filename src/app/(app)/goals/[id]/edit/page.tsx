@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { deleteGoal, setGoalStatus } from "@/app/actions";
+import { deleteGoal, setGoalStatus } from "@/app/actions/goals";
 import { GoalForm } from "@/components/goal-form";
 import { Icon } from "@/components/icons";
 import { ConfirmAction } from "@/components/confirm-action";

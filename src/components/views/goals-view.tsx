@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { bumpGoal, setGoalStatus } from "@/app/actions";
+import { bumpGoal, setGoalStatus } from "@/app/actions/goals";
 import { Icon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
 import { Card, Chip, EmptyState, HORIZON_STYLE, HorizonChip, LinkButton, PageTitle, ProgressRing, pillButtonClass } from "@/components/ui";

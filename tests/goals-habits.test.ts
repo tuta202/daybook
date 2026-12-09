@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHILD_HORIZON, PARENT_HORIZON, goalProgress, goalsForWeek, goalWhen, periodContains, periodEnd, periodLabel, periodOptions, periodOverlaps, periodState, reachedTarget, weekEnd, weekGoalsOf } from "@/lib/goals";
+import { CHILD_HORIZON, PARENT_HORIZON, goalProgress, goalsForWeek, goalWhen, periodContains, periodEnd, periodLabel, periodOptions, periodOverlaps, periodState, reachedTarget, subtreeIds, weekEnd, weekGoalsOf, weeklyDone } from "@/lib/goals";
 import { HORIZONS } from "@/lib/types";
 import { describeCadence, habitsFor, weekScore } from "@/lib/habits";
 import type { Goal, Habit } from "@/lib/types";
@@ -165,5 +165,30 @@ describe("period state", () => {
     expect(reachedTarget({ target_value: 12, current_value: 13 })).toBe(true);
     expect(reachedTarget({ target_value: 12, current_value: 11 })).toBe(false);
     expect(reachedTarget({ target_value: null, current_value: 5 })).toBe(false);
+  });
+});
+
+describe("subtreeIds", () => {
+  it("collects a goal and every goal below it, whatever the order of the list", () => {
+    const goals = [
+      { id: "w", parent_id: "m" },
+      { id: "m", parent_id: "q" },
+      { id: "q", parent_id: "y" },
+      { id: "y", parent_id: null },
+      { id: "other", parent_id: null },
+    ];
+    expect([...subtreeIds("q", goals)].sort()).toEqual(["m", "q", "w"]);
+    expect([...subtreeIds("other", goals)]).toEqual(["other"]);
+  });
+});
+
+describe("weeklyDone", () => {
+  it("counts finished tasks per week, oldest week first, this week last", () => {
+    const done = [{ day: "2026-12-09" }, { day: "2026-12-07" }, { day: "2026-12-06" }, { day: "2026-11-23" }];
+    expect(weeklyDone(done, "2026-12-09", 3)).toEqual([
+      { start: "2026-11-23", done: 1 },
+      { start: "2026-11-30", done: 1 },
+      { start: "2026-12-07", done: 2 },
+    ]);
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { deleteTask, moveTask, setFocus } from "@/app/actions";
+import { deleteTask, moveTask, setFocus } from "@/app/actions/tasks";
 import { ConfirmDialog } from "@/components/confirm-action";
 import { DatePicker } from "@/components/controls";
 import { Icon, type IconName } from "@/components/icons";

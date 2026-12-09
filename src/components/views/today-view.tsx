@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { bumpGoal, setGoalStatus } from "@/app/actions";
+import { bumpGoal, setGoalStatus } from "@/app/actions/goals";
 import { AddTaskButton, EmptySlot } from "@/components/empty-slot";
 import { HabitRow } from "@/components/habit-row";
 import { Icon } from "@/components/icons";

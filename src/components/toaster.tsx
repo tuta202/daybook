@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { undoTask, type TaskResult } from "@/app/actions";
+import { undoTask } from "@/app/actions/tasks";
+import type { TaskResult } from "@/lib/action-types";
 import { Icon } from "@/components/icons";
 
 const TOAST_EVENT = "daybook:toast";

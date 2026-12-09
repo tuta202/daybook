@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { archiveHabit } from "@/app/actions";
+import { archiveHabit } from "@/app/actions/habits";
 import { HabitForm } from "@/components/habit-form";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Card, PageTitle } from "@/components/ui";

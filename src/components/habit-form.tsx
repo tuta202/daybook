@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { saveHabit, type FormState } from "@/app/actions";
+import { saveHabit } from "@/app/actions/habits";
+import type { FormState } from "@/lib/action-types";
 import { Field, Select, Stepper } from "@/components/controls";
 import { Icon } from "@/components/icons";
 import { Button, LinkButton, inputClass } from "@/components/ui";

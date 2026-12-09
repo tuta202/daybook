@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { signIn, type FormState } from "@/app/actions";
+import { signIn } from "@/app/actions/auth";
+import type { FormState } from "@/lib/action-types";
 import { Field } from "@/components/controls";
 import { Button, inputClass } from "@/components/ui";
 import { useSubmit } from "@/lib/use-submit";

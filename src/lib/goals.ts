@@ -1,5 +1,5 @@
 import { addDays, addMonths, shortDay, toIso, weekStart } from "./dates";
-import type { Goal, Horizon } from "./types";
+import type { Goal, Horizon, Task } from "./types";
 
 export const HORIZON_LABEL: Record<Horizon, string> = { year: "Year", quarter: "Quarter", month: "Month", week: "Week" };
 export const PARENT_HORIZON: Record<Horizon, Horizon | null> = { year: null, quarter: "year", month: "quarter", week: "month" };
@@ -138,3 +138,29 @@ export function periodOverlaps(g: Pick<Goal, "horizon" | "due_date">, start: str
 }
 
 export const reachedTarget = (g: { target_value: number | null; current_value: number }) => Boolean(g.target_value && g.target_value > 0 && g.current_value >= g.target_value);
+
+/** The goal and every goal below it. */
+export function subtreeIds(rootId: string, goals: Pick<Goal, "id" | "parent_id">[]): Set<string> {
+  const ids = new Set([rootId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const g of goals) {
+      if (g.parent_id && ids.has(g.parent_id) && !ids.has(g.id)) {
+        ids.add(g.id);
+        grew = true;
+      }
+    }
+  }
+  return ids;
+}
+
+/** Tasks finished in each of the last `count` weeks, oldest first, counted on the day each task was planned for (like the weekly review). */
+export function weeklyDone(finished: Pick<Task, "day">[], day: string, count: number): { start: string; done: number }[] {
+  const monday = weekStart(day);
+  return Array.from({ length: count }, (_, i) => {
+    const start = addDays(monday, -7 * (count - 1 - i));
+    const end = addDays(start, 6);
+    return { start, done: finished.filter((t) => t.day >= start && t.day <= end).length };
+  });
+}
