@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { QuickAdd } from "@/components/quick-add";
 import { Shell } from "@/components/shell";
+import { Toaster } from "@/components/toaster";
 import { TimezoneSync } from "@/components/timezone-sync";
 import { requireUser } from "@/lib/auth";
 import { today, userTimeZone } from "@/lib/tz";
@@ -16,6 +17,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <Shell email={email} quickAdd={<QuickAdd goals={goals ?? []} today={day} />}>
       <TimezoneSync known={known} current={tz} />
       {children}
+      <Toaster />
     </Shell>
   );
 }

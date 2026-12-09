@@ -348,6 +348,7 @@ export function DatePicker({
   clearable,
   placeholder = "Choose a date",
   ariaLabel,
+  inline,
 }: {
   name: string;
   value: string;
@@ -359,9 +360,11 @@ export function DatePicker({
   clearable?: boolean;
   placeholder?: string;
   ariaLabel?: string;
+  /** Only the calendar, always open and in the flow of the page (when the picker is all a sheet is for): no field, no popover. */
+  inline?: boolean;
 }) {
   const { labelId, hintId } = useContext(FieldContext);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(inline));
   const [view, setView] = useState(firstOfMonth(value || today));
   const [focusDay, setFocusDay] = useState(value || today);
   const [up, setUp] = useState(false);
@@ -430,10 +433,11 @@ export function DatePicker({
       ref={root}
       className="relative"
       onBlur={(e) => {
-        if (open && !root.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
+        if (!inline && open && !root.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
       }}
       onKeyDown={(e) => {
         if (e.key === "Escape" && open) {
+          if (inline) return; // the sheet around it closes itself
           e.preventDefault();
           e.stopPropagation(); // do not also close a dialog this picker sits in
           close(true);
@@ -441,22 +445,24 @@ export function DatePicker({
       }}
     >
       <input type="hidden" name={name} value={value} />
-      <button
-        ref={button}
-        type="button"
-        data-field
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        aria-label={ariaLabel}
-        aria-labelledby={ariaLabel ? undefined : labelId}
-        aria-describedby={hintId}
-        onClick={() => (open ? close(false) : openPanel())}
-        className={cn(inputClass, "flex cursor-pointer items-center justify-between gap-3 text-left", open && "border-accent bg-card shadow-[0_0_0_4px_var(--accent-ring)]")}
-      >
-        <span className={value ? "text-ink" : "text-faint"}>{value ? SHOWN_FMT.format(fromIso(value)) : placeholder}</span>
-        <Icon name="calendar" size={18} className={cn("shrink-0 transition-colors", open ? "text-accent" : "text-faint")} />
-      </button>
+      {!inline && (
+        <button
+          ref={button}
+          type="button"
+          data-field
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabel ? undefined : labelId}
+          aria-describedby={hintId}
+          onClick={() => (open ? close(false) : openPanel())}
+          className={cn(inputClass, "flex cursor-pointer items-center justify-between gap-3 text-left", open && "border-accent bg-card shadow-[0_0_0_4px_var(--accent-ring)]")}
+        >
+          <span className={value ? "text-ink" : "text-faint"}>{value ? SHOWN_FMT.format(fromIso(value)) : placeholder}</span>
+          <Icon name="calendar" size={18} className={cn("shrink-0 transition-colors", open ? "text-accent" : "text-faint")} />
+        </button>
+      )}
 
       {open && (
         <div
@@ -465,7 +471,10 @@ export function DatePicker({
           aria-label="Choose a date"
           // Keep focus where it is when the pointer lands on blank space in the panel.
           onMouseDown={(e) => e.preventDefault()}
-          className={cn("absolute left-0 z-50 w-full max-w-[21rem] animate-menu rounded-3xl bg-card p-3 shadow-pop", up ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top")}
+          className={cn(
+            "animate-menu rounded-3xl bg-card p-3",
+            inline ? "mx-auto w-full max-w-[21rem]" : cn("absolute left-0 z-50 w-full max-w-[21rem] shadow-pop", up ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top"),
+          )}
         >
           <div className="mb-2 flex items-center justify-between">
             <button type="button" className={nav} disabled={prevBlocked} onClick={() => setView(prevMonth)} aria-label="Previous month">

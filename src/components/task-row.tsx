@@ -1,8 +1,10 @@
 "use client";
 
-import { useOptimistic } from "react";
-import { deleteTask, moveToToday, setFocus, toggleTask } from "@/app/actions";
+import { useOptimistic, useTransition, type ButtonHTMLAttributes, type CSSProperties, type Ref } from "react";
+import { moveTask, setFocus, toggleTask } from "@/app/actions";
 import { Icon } from "@/components/icons";
+import { TaskMenu } from "@/components/task-menu";
+import { showToast } from "@/components/toaster";
 import { HORIZON_STYLE, iconButtonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { Horizon, Task } from "@/lib/types";
@@ -26,15 +28,44 @@ export function Tick({ done, shape = "circle", muted }: { done: boolean; shape?:
   );
 }
 
+/** What a sortable list hands to a row: the node and style to put on the <li>, and the handle's props. */
+export type RowDrag = {
+  setNodeRef: Ref<HTMLLIElement>;
+  style: CSSProperties;
+  dragging: boolean;
+  handle: ButtonHTMLAttributes<HTMLButtonElement>;
+};
+
 /**
- * One task: tick it, pin it to today's three, or remove it. The tick answers immediately (optimistic) and the server catches up.
- * Pin, move and delete stay plain forms.
+ * One task: tick it, pin it to the day's three, drag it into place, or open "⋯" to plan it for another day or delete it.
+ * The tick answers immediately (optimistic) and the server catches up. `today` is today where the person is (the menu offers the other days).
  */
-export function TaskRow({ task, goal, canPin, carried, movable }: { task: Task; goal?: { title: string; horizon: Horizon }; canPin: boolean; carried?: boolean; movable?: boolean }) {
+export function TaskRow({ task, goal, canPin, carried, today, drag }: { task: Task; goal?: { title: string; horizon: Horizon }; canPin: boolean; carried?: boolean; today: string; drag?: RowDrag }) {
   const [done, setDone] = useOptimistic(Boolean(task.done_at));
+  const [moving, startMove] = useTransition();
 
   return (
-    <li className="group relative flex items-center gap-1 rounded-2xl px-1 transition-colors hover:bg-sunken focus-within:bg-sunken sm:px-2">
+    <li
+      ref={drag?.setNodeRef}
+      style={drag?.style}
+      className={cn(
+        "group relative flex items-center gap-0.5 rounded-2xl pr-1 transition-colors hover:bg-sunken focus-within:bg-sunken sm:gap-1 sm:pr-2",
+        // The grip takes 1.5rem on the left; a row without one keeps the same room, so ticks line up across cards and when a list grows.
+        drag ? "pl-0" : "pl-6",
+        drag?.dragging && "z-30 bg-card shadow-pop",
+      )}
+    >
+      {drag && (
+        <button
+          type="button"
+          {...drag.handle}
+          aria-label={`Reorder: ${task.title}`}
+          title="Drag to reorder (or press Space, then the arrow keys)"
+          className="flex h-11 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-faint/70 transition-colors hover:text-ink focus-visible:text-ink active:cursor-grabbing lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
+        >
+          <Icon name="grip" size={18} strokeWidth={3} />
+        </button>
+      )}
       <form
         action={async () => {
           setDone(!done);
@@ -60,26 +91,26 @@ export function TaskRow({ task, goal, canPin, carried, movable }: { task: Task; 
             <span className="truncate">{goal.title}</span>
           </p>
         )}
-      </div>
-
-      {carried && (
-        <form action={moveToToday.bind(null, task.id)}>
-          <button type="submit" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent/10 active:scale-95 lg:min-h-9">
+        {carried && (
+          <button
+            type="button"
+            disabled={moving}
+            onClick={() =>
+              startMove(async () => {
+                const r = await moveTask(task.id, today);
+                showToast(r.message, r.ok ? "ok" : "error");
+              })
+            }
+            className="mt-1.5 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent/10 active:scale-95 disabled:opacity-60"
+          >
             <Icon name="arrowUp" size={14} strokeWidth={2.2} />
             Move to today
           </button>
-        </form>
-      )}
+        )}
+      </div>
 
       {/* Row actions: always there on a touch screen; on a desktop they appear on hover and keyboard focus, and a pinned star stays. */}
       <div className="flex items-center">
-        {movable && !done && (
-          <form action={moveToToday.bind(null, task.id)}>
-            <button type="submit" className={cn(iconButtonClass, "lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100")} aria-label={`Move to today: ${task.title}`} title="Move to today">
-              <Icon name="arrowUp" size={18} />
-            </button>
-          </form>
-        )}
         {!carried && !done && (task.is_focus || canPin) && (
           <form action={setFocus.bind(null, task.id, !task.is_focus)}>
             <button
@@ -94,11 +125,7 @@ export function TaskRow({ task, goal, canPin, carried, movable }: { task: Task; 
             </button>
           </form>
         )}
-        <form action={deleteTask.bind(null, task.id)}>
-          <button type="submit" className={cn(iconButtonClass, "hover:bg-danger-soft hover:text-danger lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100")} aria-label={`Delete: ${task.title}`} title="Delete">
-            <Icon name="trash" size={18} />
-          </button>
-        </form>
+        <TaskMenu task={task} today={today} />
       </div>
     </li>
   );

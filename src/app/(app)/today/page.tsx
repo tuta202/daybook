@@ -16,7 +16,7 @@ export default async function TodayPage() {
   const week = weekDays(day);
 
   const [tasksRes, behindRes, goalsRes, habitsRes, logsRes, weekRes, upcomingRes] = await Promise.all([
-    supabase.from("daybook_tasks").select(TASK_COLUMNS).eq("day", day).order("created_at"),
+    supabase.from("daybook_tasks").select(TASK_COLUMNS).eq("day", day).order("position").order("created_at"),
     // What was left undone in the last week: offered back, never moved on its own.
     supabase.from("daybook_tasks").select(TASK_COLUMNS).lt("day", day).gte("day", addDays(day, -7)).is("done_at", null).order("day", { ascending: false }).limit(20),
     supabase.from("daybook_goals").select(GOAL_COLUMNS),
@@ -24,7 +24,7 @@ export default async function TodayPage() {
     supabase.from("daybook_habit_logs").select("habit_id,day").gte("day", week[0]).lte("day", week[6]),
     supabase.from("daybook_tasks").select("day,done_at").gte("day", week[0]).lte("day", week[6]),
     // Planned ahead: shown, folded away, under "Coming up".
-    supabase.from("daybook_tasks").select(TASK_COLUMNS).gt("day", day).lte("day", addDays(day, PLAN_AHEAD_DAYS)).order("day").order("created_at"),
+    supabase.from("daybook_tasks").select(TASK_COLUMNS).gt("day", day).lte("day", addDays(day, PLAN_AHEAD_DAYS)).order("day").order("position").order("created_at"),
   ]);
 
   return (

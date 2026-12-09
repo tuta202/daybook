@@ -4,6 +4,7 @@ import { AddTaskButton, EmptySlot } from "@/components/empty-slot";
 import { HabitRow } from "@/components/habit-row";
 import { Icon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
+import { SortableTasks, type SortableItem } from "@/components/sortable-tasks";
 import { TaskRow } from "@/components/task-row";
 import { Card, CardHeader, Chip, EmptyState, HORIZON_STYLE, Kbd, ProgressBar, ProgressRing, iconButtonClass, pillButtonClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -83,6 +84,7 @@ export function TodayView({ data }: { data: TodayData }) {
     const g = t.goal_id ? goalById.get(t.goal_id) : undefined;
     return g ? { title: g.title, horizon: g.horizon } : undefined;
   };
+  const itemsOf = (list: Task[], canPin: boolean): SortableItem[] => list.map((t) => ({ task: t, goal: goalOf(t), canPin }));
 
   const focus = tasks.filter((t) => t.is_focus);
   const others = tasks.filter((t) => !t.is_focus);
@@ -133,14 +135,11 @@ export function TodayView({ data }: { data: TodayData }) {
                 </Chip>
               }
             />
-            <ul className="-mx-1 sm:-mx-2">
-              {focus.map((t) => (
-                <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={false} />
-              ))}
+            <SortableTasks day={day} today={day} items={itemsOf(focus, false)}>
               {Array.from({ length: Math.max(0, FOCUS_SLOTS - focus.length) }, (_, i) => (
                 <EmptySlot key={i} n={focus.length + i + 1} />
               ))}
-            </ul>
+            </SortableTasks>
           </Card>
 
           <Card className="order-2">
@@ -150,11 +149,7 @@ export function TodayView({ data }: { data: TodayData }) {
                 Nothing else planned. Press <Kbd>N</Kbd> or tap <span className="font-semibold text-accent">+</span> to add a task.
               </p>
             ) : (
-              <ul className="-mx-1 sm:-mx-2">
-                {others.map((t) => (
-                  <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={canPin} />
-                ))}
-              </ul>
+              <SortableTasks day={day} today={day} items={itemsOf(others, canPin)} />
             )}
           </Card>
 
@@ -163,7 +158,7 @@ export function TodayView({ data }: { data: TodayData }) {
               <CardHeader title="Left over from earlier" hint="Bring back what still matters. The rest can go." />
               <ul className="-mx-1 sm:-mx-2">
                 {behind.map((t) => (
-                  <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={false} carried />
+                  <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={false} carried today={day} />
                 ))}
               </ul>
             </Card>
@@ -193,11 +188,7 @@ export function TodayView({ data }: { data: TodayData }) {
                     {ahead.map((a) => (
                       <section key={a.day} aria-label={a.label}>
                         <p className="mb-1 px-1 text-xs font-semibold uppercase tracking-[0.08em] text-faint sm:px-2">{a.label}</p>
-                        <ul className="-mx-1 sm:-mx-2">
-                          {a.tasks.map((t) => (
-                            <TaskRow key={t.id} task={t} goal={goalOf(t)} canPin={a.canPin} movable />
-                          ))}
-                        </ul>
+                        <SortableTasks day={a.day} today={day} items={itemsOf(a.tasks, a.canPin)} />
                       </section>
                     ))}
                   </div>

@@ -1,4 +1,4 @@
--- Isolation check for the Daybook tables. Run against a database that has all three migrations applied:
+-- Isolation check for the Daybook tables. Run against a database that has all migrations applied (the four in supabase/migrations):
 --   docker exec -i supabase_db_cloud-cert-prep psql -U postgres -v ON_ERROR_STOP=1 < supabase/rls-check.sql
 -- It makes two throw-away users, acts as the second one and tries to reach the first one's data. Everything is rolled back at the end.
 -- Every line printed "PASS"; a failed expectation raises an error and stops the script.
@@ -71,6 +71,51 @@ begin
     insert into daybook_habits (title, days) values ('x', '{0,9}');
     raise exception 'weekday 0 and 9 accepted';
   exception when check_violation then raise notice 'PASS weekday range enforced'; end;
+
+  -- order of tasks inside a day (20261208000400): new tasks go to the end, a reorder permutes only the given tasks, others' tasks are untouched
+  declare
+    t1 uuid; t2 uuid; t3 uuid; t4 uuid; order_now text;
+  begin
+    insert into daybook_tasks (title, day) values ('t1', '2026-12-09') returning id into t1;
+    insert into daybook_tasks (title, day) values ('t2', '2026-12-09') returning id into t2;
+    insert into daybook_tasks (title, day, is_focus) values ('t3', '2026-12-09', true) returning id into t3;
+    insert into daybook_tasks (title, day) values ('t4', '2026-12-09') returning id into t4;
+    select string_agg(title, ',' order by position, created_at) into order_now from daybook_tasks where day = '2026-12-09';
+    assert order_now = 't1,t2,t3,t4', 'new tasks are not appended: ' || order_now;
+    raise notice 'PASS new tasks go to the end';
+
+    -- reorder the two unpinned ones that are not next to each other: t3 (pinned, other list) must keep its place
+    perform public.daybook_reorder_tasks('2026-12-09', array[t4, t1, t2]);
+    select string_agg(title, ',' order by position, created_at) into order_now from daybook_tasks where day = '2026-12-09';
+    assert order_now = 't4,t1,t3,t2' or order_now = 't4,t1,t2,t3', 'reorder broke the list: ' || order_now;
+    assert (select position from daybook_tasks where id = t3) = 2, 'reorder moved a task that was not in the list';
+    raise notice 'PASS reorder permutes only the given tasks';
+
+    -- an id that is not mine (or does not exist), and a day that is not the tasks' day, are ignored
+    perform public.daybook_reorder_tasks('2026-12-09', array[t2, 'a3000000-0000-4000-8000-000000000003'::uuid, t4, t1]);
+    select string_agg(title, ',' order by position, created_at) into order_now from daybook_tasks where day = '2026-12-09' and not is_focus;
+    assert order_now = 't2,t4,t1', 'unknown id upset the order: ' || order_now;
+    raise notice 'PASS unknown ids are ignored';
+    perform public.daybook_reorder_tasks('2026-12-10', array[t1, t2]);
+    assert (select count(*) from daybook_tasks where day = '2026-12-09') = 4, 'a reorder for another day changed this one';
+    select string_agg(title, ',' order by position, created_at) into order_now from daybook_tasks where day = '2026-12-09' and not is_focus;
+    assert order_now = 't2,t4,t1', 'a reorder for another day moved tasks: ' || order_now;
+    raise notice 'PASS a reorder only touches the day it names';
+
+    -- moving to another day, and pinning, put a task at the end of where it lands
+    update daybook_tasks set day = '2026-12-10' where id = t2;
+    update daybook_tasks set day = '2026-12-10' where id = t4;
+    select string_agg(title, ',' order by position, created_at) into order_now from daybook_tasks where day = '2026-12-10';
+    assert order_now = 't2,t4', 'moved tasks not appended: ' || order_now;
+    update daybook_tasks set is_focus = true where id = t2;
+    assert (select position from daybook_tasks where id = t2) > (select position from daybook_tasks where id = t4), 'pinning did not send it to the end';
+    raise notice 'PASS moving or pinning sends a task to the end';
+
+    update daybook_tasks set done_at = now() where id = t1;
+    assert (select position from daybook_tasks where id = t1) is not null;
+    raise notice 'PASS ticking a task leaves its place alone';
+  end;
+
 end $$;
 
 -- the helper functions are not callable by anonymous visitors

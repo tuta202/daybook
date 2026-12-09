@@ -1,0 +1,187 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { deleteTask, moveTask } from "@/app/actions";
+import { DatePicker } from "@/components/controls";
+import { Icon, type IconName } from "@/components/icons";
+import { showToast } from "@/components/toaster";
+import { Button, iconButtonClass } from "@/components/ui";
+import { PLAN_AHEAD_DAYS, addDays } from "@/lib/dates";
+import { cn } from "@/lib/cn";
+import type { Task } from "@/lib/types";
+
+const ITEM = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-none disabled:opacity-50";
+
+function MenuItem({ icon, label, onClick, disabled, danger }: { icon: IconName; label: string; onClick: () => void; disabled?: boolean; danger?: boolean }) {
+  return (
+    <button type="button" role="menuitem" onClick={onClick} disabled={disabled} className={cn(ITEM, danger && "text-danger hover:bg-danger-soft focus-visible:bg-danger-soft")}>
+      <Icon name={icon} size={18} className={danger ? undefined : "text-faint"} />
+      {label}
+    </button>
+  );
+}
+
+/**
+ * The "⋯" of a task row: plan it for another day (today, tomorrow, any day in the next two weeks) or delete it.
+ * A finished task can only be deleted: it stays on the day it was done. Moving says what happened in a toast, because the row leaves this list.
+ */
+export function TaskMenu({ task, today }: { task: Task; today: string }) {
+  const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [pending, start] = useTransition();
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const menuId = useId();
+  const tomorrow = addDays(today, 1);
+  const done = Boolean(task.done_at);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+
+  const items = () => Array.from(panel.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []);
+
+  const openMenu = (focusLast = false) => {
+    const r = button.current?.getBoundingClientRect();
+    if (r) setUp(window.innerHeight - r.bottom < 240 && r.top > window.innerHeight - r.bottom);
+    setOpen(true);
+    // Wait for the panel to exist, then put the keyboard on its first (or last) item.
+    requestAnimationFrame(() => {
+      const list = items();
+      (focusLast ? list[list.length - 1] : list[0])?.focus();
+    });
+  };
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) button.current?.focus();
+  };
+
+  const moveTo = (day: string) => {
+    close(false);
+    start(async () => {
+      const r = await moveTask(task.id, day);
+      showToast(r.message, r.ok ? "ok" : "error");
+    });
+  };
+  const remove = () => {
+    close(false);
+    start(async () => {
+      await deleteTask(task.id);
+      showToast("Task deleted");
+    });
+  };
+  const pickDate = () => {
+    close(false);
+    setPicking(true);
+    sheet.current?.showModal();
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const list = items();
+    const at = list.indexOf(document.activeElement as HTMLElement);
+    if (e.key === "Escape") {
+      e.preventDefault();
+      close(true);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = e.key === "ArrowDown" ? (at + 1) % list.length : (at - 1 + list.length) % list.length;
+      list[next]?.focus();
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      list[e.key === "Home" ? 0 : list.length - 1]?.focus();
+    } else if (e.key === "Tab") {
+      setOpen(false);
+    }
+  };
+
+  return (
+    <div ref={root} className="relative">
+      <button
+        ref={button}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={`More for: ${task.title}`}
+        title="Move to another day, or delete"
+        disabled={pending}
+        onClick={() => (open ? close(false) : openMenu())}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" && !open) {
+            e.preventDefault();
+            openMenu();
+          } else if (e.key === "ArrowUp" && !open) {
+            e.preventDefault();
+            openMenu(true);
+          }
+        }}
+        className={cn(iconButtonClass, open ? "bg-ink/5 text-ink" : "lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100", pending && "opacity-50")}
+      >
+        <Icon name="more" size={20} strokeWidth={2.6} />
+      </button>
+
+      {open && (
+        <div
+          ref={panel}
+          id={menuId}
+          role="menu"
+          aria-label={`Actions for ${task.title}`}
+          onKeyDown={onKeyDown}
+          className={cn("absolute right-0 z-40 w-60 animate-menu rounded-2xl bg-card p-1.5 shadow-pop", up ? "bottom-full mb-1 origin-bottom-right" : "top-full mt-1 origin-top-right")}
+        >
+          {!done && task.day !== today && <MenuItem icon="arrowUp" label="Move to today" onClick={() => moveTo(today)} disabled={pending} />}
+          {!done && task.day !== tomorrow && <MenuItem icon="arrowRight" label="Push to tomorrow" onClick={() => moveTo(tomorrow)} disabled={pending} />}
+          {!done && <MenuItem icon="calendar" label="Pick another day…" onClick={pickDate} disabled={pending} />}
+          {!done && <div role="separator" className="mx-2 my-1 h-px bg-line" />}
+          <MenuItem icon="trash" label="Delete task" onClick={remove} disabled={pending} danger />
+        </div>
+      )}
+
+      <dialog
+        ref={sheet}
+        aria-label="Move to another day"
+        onClose={() => setPicking(false)}
+        onClick={(e) => {
+          if (e.target === sheet.current) sheet.current?.close();
+        }}
+        className="sheet m-0 mt-auto w-full max-w-none overflow-visible rounded-t-[1.75rem] border-0 bg-card p-0 shadow-pop sm:m-auto sm:max-w-[24rem] sm:rounded-[1.75rem]"
+      >
+        <div className="space-y-4 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
+          <div className="mx-auto -mt-1 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
+          <div>
+            <h2 className="text-2xl">Move to another day</h2>
+            <p className="mt-1 truncate text-sm text-muted">{task.title}</p>
+          </div>
+          {picking && (
+            <DatePicker
+              name="day"
+              ariaLabel="Day"
+              inline
+              value={task.day}
+              today={today}
+              min={today}
+              max={addDays(today, PLAN_AHEAD_DAYS)}
+              onChange={(d) => {
+                sheet.current?.close();
+                if (d && d !== task.day) moveTo(d);
+              }}
+            />
+          )}
+          <div className="flex justify-end">
+            <Button type="button" variant="ghost" onClick={() => sheet.current?.close()}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </dialog>
+    </div>
+  );
+}

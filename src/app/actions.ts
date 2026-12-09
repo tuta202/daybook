@@ -18,6 +18,8 @@ const text = (max: number) => z.string().trim().min(1, "Please write something."
 const blankToNull = (v: FormDataEntryValue | null) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
 const firstIssue = (e: z.ZodError) => e.issues[0]?.message ?? "Something is not right.";
 
+const FOCUS_LIMIT = 3;
+
 function friendly(message: string, when = "today"): string {
   if (message.includes("at most 3 focus")) return `You already have 3 focus tasks ${when}. Finish or unpin one first.`;
   return "That did not save. Please try again.";
@@ -80,18 +82,51 @@ export async function setFocus(id: string, focus: boolean): Promise<void> {
   refresh();
 }
 
-export async function moveToToday(id: string): Promise<void> {
-  if (!uuid.safeParse(id).success) return;
+/** A day as people say it: "today", "tomorrow", or "Fri 12 Dec". */
+function dayWords(day: string, todayDay: string): string {
+  if (day === todayDay) return "today";
+  if (day === addDays(todayDay, 1)) return "tomorrow";
+  return `${weekdayShort(day)} ${shortDay(day)}`;
+}
+
+export type MoveResult = { ok: boolean; message: string };
+
+/**
+ * Plans an open task for another day: today, tomorrow or anything inside the planning window (never the past, never a finished task:
+ * a done task belongs to the day it was done, the week strip and the review count it there). It lands at the end of that day's list.
+ * A pinned task keeps its pin when the new day has room for it; otherwise it moves unpinned, so it never trips the 3-a-day limit.
+ */
+export async function moveTask(id: string, day: string): Promise<MoveResult> {
+  if (!uuid.safeParse(id).success || !isDay(day)) return { ok: false, message: "Pick a valid day." };
   const { supabase } = await requireUser();
-  const { day } = await today();
-  // A pinned task keeps its pin when today has room for it; otherwise it moves unpinned, so it never trips the 3-a-day limit.
-  const [{ data: task }, { count }] = await Promise.all([
-    supabase.from("daybook_tasks").select("is_focus").eq("id", id).maybeSingle(),
-    supabase.from("daybook_tasks").select("id", { count: "exact", head: true }).eq("day", day).eq("is_focus", true).neq("id", id),
-  ]);
-  if (!task) return;
-  await supabase.from("daybook_tasks").update({ day, is_focus: Boolean(task.is_focus) && (count ?? 0) < 3 }).eq("id", id);
+  const { day: todayDay } = await today();
+  if (day < todayDay) return { ok: false, message: "That day has already passed." };
+  if (day > addDays(todayDay, PLAN_AHEAD_DAYS)) return { ok: false, message: "You can plan up to two weeks ahead." };
+  const { data: task } = await supabase.from("daybook_tasks").select("day,is_focus,done_at").eq("id", id).maybeSingle();
+  if (!task) return { ok: false, message: "That task is gone." };
+  if (task.done_at) return { ok: false, message: "A finished task stays on the day it was done." };
+  if (task.day === day) return { ok: true, message: `Already planned for ${dayWords(day, todayDay)}.` };
+  const { count } = await supabase.from("daybook_tasks").select("id", { count: "exact", head: true }).eq("day", day).eq("is_focus", true).neq("id", id);
+  const keepPin = Boolean(task.is_focus) && (count ?? 0) < FOCUS_LIMIT;
+  const { error } = await supabase.from("daybook_tasks").update({ day, is_focus: keepPin }).eq("id", id);
+  if (error) return { ok: false, message: friendly(error.message, dayWords(day, todayDay)) };
   refresh();
+  const dropped = Boolean(task.is_focus) && !keepPin;
+  return { ok: true, message: `Moved to ${dayWords(day, todayDay)}${dropped ? ` · unpinned, ${dayWords(day, todayDay)} already has ${FOCUS_LIMIT} that matter` : ""}` };
+}
+
+/**
+ * Saves a new order for the tasks of one day. `ids` is the list as it now looks on screen (the pinned ones, or the rest); they swap
+ * places among themselves and the tasks that are not in the list keep theirs. Ids that are not the person's are ignored by the database.
+ */
+export async function reorderTasks(day: string, ids: string[]): Promise<MoveResult> {
+  const list = [...new Set(ids)];
+  if (!isDay(day) || list.length < 2 || list.length > 100 || !list.every((id) => uuid.safeParse(id).success)) return { ok: false, message: "That did not save." };
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("daybook_reorder_tasks", { p_day: day, p_ids: list });
+  if (error) return { ok: false, message: "The new order did not save. Please try again." };
+  refresh();
+  return { ok: true, message: "" };
 }
 
 export async function deleteTask(id: string): Promise<void> {
