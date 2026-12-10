@@ -44,6 +44,17 @@ export async function setFocus(id: string, focus: boolean): Promise<void> {
   refresh();
 }
 
+/** Any task can change its goal, a finished one too. `goalId` null (or blank) takes the goal off. */
+export async function setTaskGoal(id: string, goalId: string | null): Promise<TaskResult> {
+  if (!uuid.safeParse(id).success || (goalId && !uuid.safeParse(goalId).success)) return { ok: false, message: "That goal does not exist." };
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.from("daybook_tasks").update({ goal_id: goalId || null }).eq("id", id).select("id");
+  if (error) return { ok: false, message: error.code === "42501" || error.code === "23503" ? "That goal does not exist any more." : "That did not save. Please try again." };
+  if (!data.length) return { ok: false, message: "That task is gone." };
+  refresh();
+  return { ok: true, message: goalId ? "Goal changed" : "Goal taken off" };
+}
+
 const SNAPSHOT_COLUMNS = "id,title,day,is_focus,goal_id,done_at,created_at,position";
 
 /** The rules live in `planMove`; the database trigger puts the task at the end of the new day. */

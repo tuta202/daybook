@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { GoalChoicesProvider } from "@/components/goal-choices";
 import { OfflineSync } from "@/components/offline";
 import { QuickAdd } from "@/components/quick-add";
 import { Shell } from "@/components/shell";
@@ -16,10 +17,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   ]);
   return (
     <Shell email={email} quickAdd={<QuickAdd goals={goals ?? []} today={day} />}>
-      <TimezoneSync known={known} current={tz} />
-      {children}
-      <Toaster />
-      <OfflineSync />
+      <GoalChoicesProvider goals={goals ?? []}>
+        <TimezoneSync known={known} current={tz} />
+        {children}
+        <Toaster />
+        <OfflineSync />
+      </GoalChoicesProvider>
     </Shell>
   );
 }

@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { deleteTask, moveTask, setFocus } from "@/app/actions/tasks";
+import { deleteTask, moveTask, setFocus, setTaskGoal } from "@/app/actions/tasks";
 import { ConfirmDialog } from "@/components/confirm-action";
-import { DatePicker } from "@/components/controls";
+import { DatePicker, Field, Select } from "@/components/controls";
+import { useGoalChoices } from "@/components/goal-choices";
 import { Icon, type IconName } from "@/components/icons";
 import { toastResult } from "@/components/toaster";
 import { Button, iconButtonClass } from "@/components/ui";
 import { PLAN_AHEAD_DAYS, addDays } from "@/lib/dates";
 import { cn } from "@/lib/cn";
+import { compareGoals, goalWhen } from "@/lib/goals";
 import type { Task } from "@/lib/types";
 
 const ITEM = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-none disabled:opacity-50";
@@ -22,16 +24,19 @@ function MenuItem({ icon, label, onClick, disabled, danger }: { icon: IconName; 
   );
 }
 
-/** A finished task can only be deleted: it stays on the day it was done. */
+/** A finished task stays on the day it was done: it can change its goal or be deleted, nothing else. */
 export function TaskMenu({ task, today, onLeave, pin, moveUp, moveDown }: { task: Task; today: string; onLeave: (from: Element | null) => void; pin?: boolean; moveUp?: () => void; moveDown?: () => void }) {
   const [open, setOpen] = useState(false);
   const [above, setAbove] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [choosingGoal, setChoosingGoal] = useState(false);
+  const goals = useGoalChoices();
   const [pending, start] = useTransition();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
+  const goalSheet = useRef<HTMLDialogElement>(null);
   const confirm = useRef<HTMLDialogElement>(null);
   const menuId = useId();
   const tomorrow = addDays(today, 1);
@@ -96,6 +101,19 @@ export function TaskMenu({ task, today, onLeave, pin, moveUp, moveDown }: { task
     sheet.current?.showModal();
   };
 
+  const pickGoal = () => {
+    close(false);
+    setChoosingGoal(true);
+    goalSheet.current?.showModal();
+  };
+  const changeGoal = (goalId: string) => {
+    goalSheet.current?.close();
+    if (goalId === (task.goal_id ?? "")) return;
+    start(async () => {
+      toastResult(await setTaskGoal(task.id, goalId || null));
+    });
+  };
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     const list = items();
     const at = list.indexOf(document.activeElement as HTMLElement);
@@ -123,7 +141,7 @@ export function TaskMenu({ task, today, onLeave, pin, moveUp, moveDown }: { task
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-label={`More for: ${task.title}`}
-        title="Move to another day, or delete"
+        title="Move to another day, change the goal, or delete"
         disabled={pending}
         onClick={() => (open ? close(false) : openMenu())}
         onKeyDown={(e) => {
@@ -156,7 +174,8 @@ export function TaskMenu({ task, today, onLeave, pin, moveUp, moveDown }: { task
           {!done && task.day !== today && <MenuItem icon="arrowUp" label="Move to today" onClick={() => moveTo(today)} disabled={pending} />}
           {!done && task.day !== tomorrow && <MenuItem icon="arrowRight" label="Push to tomorrow" onClick={() => moveTo(tomorrow)} disabled={pending} />}
           {!done && <MenuItem icon="calendar" label="Pick another day…" onClick={pickDate} disabled={pending} />}
-          {!done && <div role="separator" className="mx-2 my-1 h-px bg-line" />}
+          <MenuItem icon="target" label="Change goal…" onClick={pickGoal} disabled={pending} />
+          <div role="separator" className="mx-2 my-1 h-px bg-line" />
           <MenuItem icon="trash" label="Delete task" onClick={askDelete} disabled={pending} danger />
         </div>
       )}
@@ -199,6 +218,38 @@ export function TaskMenu({ task, today, onLeave, pin, moveUp, moveDown }: { task
           )}
           <div className="flex justify-end">
             <Button type="button" variant="ghost" onClick={() => sheet.current?.close()}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </dialog>
+      <dialog
+        ref={goalSheet}
+        aria-label="Change goal"
+        onClose={() => setChoosingGoal(false)}
+        onClick={(e) => {
+          if (e.target === goalSheet.current) goalSheet.current?.close();
+        }}
+        className="sheet m-0 mt-auto w-full max-w-none overflow-visible rounded-t-[1.75rem] border-0 bg-card p-0 shadow-pop sm:m-auto sm:max-w-[24rem] sm:rounded-[1.75rem]"
+      >
+        <div className="space-y-4 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
+          <div className="mx-auto -mt-1 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
+          <div>
+            <h2 className="text-2xl">Change goal</h2>
+            <p className="mt-1 truncate text-sm text-muted">{task.title}</p>
+          </div>
+          {choosingGoal && (
+            <Field label="Which goal does it serve?" custom>
+              <Select
+                name="goal_id"
+                value={task.goal_id ?? ""}
+                onChange={changeGoal}
+                options={[{ value: "", label: "No goal" }, ...[...goals].sort(compareGoals).map((g) => ({ value: g.id, label: g.title, meta: goalWhen(g), tone: g.horizon }))]}
+              />
+            </Field>
+          )}
+          <div className="flex justify-end">
+            <Button type="button" variant="ghost" onClick={() => goalSheet.current?.close()}>
               Cancel
             </Button>
           </div>
