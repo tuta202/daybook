@@ -1,16 +1,22 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
+import { DayDetail } from "@/components/day-detail";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Card, CardHeader, Chip, EmptyState, HORIZON_STYLE, ProgressBar, PageTitle } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { addDays, shortDay, weekDays, weekStart, weekdayShort } from "@/lib/dates";
 import { ancestry, goalProgress, goalWhen, percent, periodOverlaps, weekGoalsOf } from "@/lib/goals";
 import { weekScore } from "@/lib/habits";
+import { pickDay } from "@/lib/review";
 import type { Goal, Habit, HabitLog, Task } from "@/lib/types";
 
 export type ReviewData = {
   start: string;
   today: string;
+  /** The person's time zone (to tell the day a task was finished on). */
+  tz: string;
+  /** The day asked for in the address, if any; the page picks one when it is missing or outside the week. */
+  picked: string | null;
   tasks: Task[];
   goals: Goal[];
   habits: Habit[];
@@ -69,6 +75,7 @@ export function ReviewView({ data }: { data: ReviewData }) {
     return { day: d, planned: mine.length, done: mine.filter((t) => t.done_at).length };
   });
   const maxPlanned = Math.max(1, ...perDay.map((x) => x.planned));
+  const selected = pickDay({ days, requested: data.picked, today: data.today, planned: (d) => perDay.find((x) => x.day === d)?.planned ?? 0 });
   const focus = tasks.filter((t) => t.is_focus);
   const focusDone = focus.filter((t) => t.done_at).length;
   const doneAll = tasks.filter((t) => t.done_at).length;
@@ -108,7 +115,7 @@ export function ReviewView({ data }: { data: ReviewData }) {
         <Card className="lg:col-span-2">
           <CardHeader
             title="Day by day"
-            hint="Tasks planned for each day and how many got done."
+            hint="Tasks planned for each day and how many got done. Pick a day to see which."
             action={
               <ul className="flex shrink-0 flex-col items-end gap-1 text-xs font-medium text-muted sm:flex-row sm:items-center sm:gap-4" aria-label="Legend">
                 <li className="flex items-center gap-1.5">
@@ -129,8 +136,16 @@ export function ReviewView({ data }: { data: ReviewData }) {
             {perDay.map((d, i) => {
               const undone = d.planned - d.done;
               const label = `${weekdayShort(d.day)} ${shortDay(d.day)}: ${d.done} of ${d.planned} done`;
+              const on = d.day === selected;
               return (
-                <div key={d.day} tabIndex={0} aria-label={label} className="group relative flex flex-col items-center gap-2 rounded-xl outline-offset-4">
+                <Link
+                  key={d.day}
+                  href={`/review?week=${start}&day=${d.day}`}
+                  scroll={false}
+                  aria-label={`${label}. Show this day`}
+                  aria-current={on ? "true" : undefined}
+                  className={cn("group relative flex flex-col items-center gap-2 rounded-xl px-0.5 py-2 outline-offset-2 transition-colors sm:px-1", on ? "bg-accent-soft" : "hover:bg-ink/5")}
+                >
                   <div className="flex h-32 w-full max-w-11 flex-col justify-end gap-0.5 sm:h-40" aria-hidden>
                     {d.planned === 0 ? (
                       <div className="h-0.5 rounded-full bg-line-strong" />
@@ -155,11 +170,12 @@ export function ReviewView({ data }: { data: ReviewData }) {
                   >
                     {label}
                   </span>
-                </div>
+                </Link>
               );
             })}
           </div>
           )}
+          {tasks.length > 0 && <DayDetail day={selected} today={data.today} tz={data.tz} tasks={tasks} goals={goals} habits={habits} logs={logs} />}
           <table className="sr-only">
             <caption>Tasks per day</caption>
             <thead>
