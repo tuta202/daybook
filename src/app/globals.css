@@ -220,6 +220,8 @@ dialog.sheet {
   transition: opacity 0.2s ease, transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), overlay 0.32s allow-discrete, display 0.32s allow-discrete;
 }
 dialog.sheet[open] { opacity: 1; transform: none; }
+/* A calendar that takes room in the sheet (not a popover) can make it taller than the screen: then the sheet scrolls. */
+dialog.sheet:has([data-calendar-flow]) { overflow-y: auto; }
 @starting-style {
   dialog.sheet[open] { opacity: 0; transform: translateY(28px) scale(0.985); }
 }

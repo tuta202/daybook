@@ -3,6 +3,7 @@
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { inputClass } from "@/components/ui";
+import { calendarPlace, type CalendarPlace } from "@/lib/calendar-place";
 import { addDays, addMonths, fromIso, isoWeekday } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 import { FieldContext } from "./field";
@@ -13,6 +14,7 @@ const LABEL_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "
 const WEEK_HEAD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const firstOfMonth = (day: string) => `${day.slice(0, 7)}-01`;
+const scrollToShow = (panel: HTMLElement | null) => panel?.scrollIntoView({ block: "nearest" });
 /** Replaces the native date input, which cannot be styled. Posts `name=YYYY-MM-DD` (empty when none); weeks start on Monday. */
 export function DatePicker({
   name,
@@ -47,7 +49,8 @@ export function DatePicker({
   // Start on a day that can be picked: a value outside min..max (a task left over from last month) would open a month of greyed days.
   const [view, setView] = useState(() => firstOfMonth(clamp(value || today)));
   const [focusDay, setFocusDay] = useState(() => clamp(value || today));
-  const [up, setUp] = useState(false);
+  const [place, setPlace] = useState<CalendarPlace>("down");
+  const popover = !inline && place !== "flow";
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -61,7 +64,7 @@ export function DatePicker({
     setFocusDay(start);
     setView(firstOfMonth(start));
     const r = button.current?.getBoundingClientRect();
-    if (r) setUp(window.innerHeight - r.bottom - 28 < 400 && r.top - 28 > window.innerHeight - r.bottom - 28);
+    if (r) setPlace(calendarPlace(r.top, r.bottom, window.innerHeight));
     setOpen(true);
   };
   const close = (refocus: boolean) => {
@@ -144,13 +147,15 @@ export function DatePicker({
       {open && (
         <div
           id={panelId}
+          ref={!inline && place === "flow" ? scrollToShow : undefined}
+          data-calendar-flow={popover ? undefined : true}
           role="dialog"
           aria-label="Choose a date"
           // Keep focus where it is when the pointer lands on blank space in the panel.
           onMouseDown={(e) => e.preventDefault()}
           className={cn(
             "animate-menu rounded-3xl bg-card p-3",
-            inline ? "mx-auto w-full max-w-[21rem]" : cn("absolute left-0 z-50 w-full max-w-[21rem] shadow-pop", up ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top"),
+            popover ? cn("absolute left-0 z-50 w-full max-w-[21rem] shadow-pop", place === "up" ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top") : cn("mx-auto w-full max-w-[21rem]", !inline && "mt-2"),
           )}
         >
           <div className="mb-2 flex items-center justify-between">
