@@ -6,6 +6,7 @@ import { HabitForm } from "@/components/habit-form";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Card, PageTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { read } from "@/lib/read";
 import { HABIT_COLUMNS, type Goal, type Habit } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Edit habit" };
@@ -14,9 +15,9 @@ export default async function EditHabitPage({ params }: PageProps<"/habits/[id]"
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const { supabase } = await requireUser();
-  const [{ data: habit }, { data: goals }] = await Promise.all([
-    supabase.from("daybook_habits").select(HABIT_COLUMNS).eq("id", id).is("archived_at", null).maybeSingle(),
-    supabase.from("daybook_goals").select("id,title,horizon,due_date").eq("status", "active").order("title"),
+  const [habit, goals] = await Promise.all([
+    read(supabase.from("daybook_habits").select(HABIT_COLUMNS).eq("id", id).is("archived_at", null).maybeSingle()),
+    read(supabase.from("daybook_goals").select("id,title,horizon,due_date").eq("status", "active").order("title")),
   ]);
   if (!habit) notFound();
   const h = habit as Habit;

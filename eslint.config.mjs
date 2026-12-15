@@ -18,6 +18,10 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    files: ["src/app/**/page.tsx", "src/app/**/layout.tsx"],
+    rules: { "local/page-reads-through-helper": "error" },
+  },
+  {
     files: ["src/lib/**"],
     rules: {
       "no-restricted-imports": [

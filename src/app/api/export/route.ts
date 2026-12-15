@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readAll } from "@/lib/read";
 import { createClient } from "@/lib/supabase/server";
 
 // RLS limits every query to this person's rows.
@@ -7,12 +8,16 @@ export async function GET() {
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
-  const tables = ["daybook_goals", "daybook_tasks", "daybook_habits", "daybook_habit_logs"] as const;
+  // Each table with the columns that make a row unique, which is what paging needs.
+  const tables = { daybook_goals: ["id"], daybook_tasks: ["id"], daybook_habits: ["id"], daybook_habit_logs: ["habit_id", "day"] };
   const out: Record<string, unknown> = { exported_at: new Date().toISOString() };
-  for (const t of tables) {
-    const { data: rows, error } = await supabase.from(t).select("*").limit(10000);
-    if (error) return NextResponse.json({ error: `Could not read ${t}` }, { status: 500 });
-    out[t] = rows;
+  for (const [table, key] of Object.entries(tables)) {
+    try {
+      out[table] = await readAll((from, to) => key.reduce((q, column) => q.order(column), supabase.from(table).select("*")).range(from, to));
+    } catch (e) {
+      console.error("export:", table, e);
+      return NextResponse.json({ error: `Could not read ${table}` }, { status: 500 });
+    }
   }
   return new NextResponse(JSON.stringify(out, null, 2), {
     headers: {

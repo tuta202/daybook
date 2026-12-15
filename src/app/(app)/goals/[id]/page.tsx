@@ -7,6 +7,7 @@ import { GoalProgressCard } from "@/components/goal/goal-progress-card";
 import { RhythmCard } from "@/components/goal/rhythm-card";
 import { Chip, HorizonChip, PageTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { read } from "@/lib/read";
 import { daysBetween, weekDays } from "@/lib/dates";
 import { compareGoals, goalProgress, goalWhen, subtreeIds, weeklyDone } from "@/lib/goals";
 import { today } from "@/lib/tz";
@@ -21,7 +22,7 @@ export default async function GoalOverviewPage({ params }: PageProps<"/goals/[id
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const { supabase } = await requireUser();
-  const [{ data: goalRows }, { day }] = await Promise.all([supabase.from("daybook_goals").select(GOAL_COLUMNS), today()]);
+  const [goalRows, { day }] = await Promise.all([read(supabase.from("daybook_goals").select(GOAL_COLUMNS)), today()]);
   const goals = (goalRows ?? []) as Goal[];
   const goal = goals.find((g) => g.id === id);
   if (!goal) notFound();
@@ -29,10 +30,10 @@ export default async function GoalOverviewPage({ params }: PageProps<"/goals/[id
   // Everything under a goal counts toward it: a year goal shows the tasks and habits of its quarters, months and weeks too.
   const ids = [...subtreeIds(id, goals)];
   const week = weekDays(day);
-  const [{ data: taskRows }, { data: habitRows }, { data: logRows }] = await Promise.all([
-    supabase.from("daybook_tasks").select(TASK_COLUMNS).in("goal_id", ids).order("day", { ascending: false }).limit(400),
-    supabase.from("daybook_habits").select(HABIT_COLUMNS).in("goal_id", ids).is("archived_at", null).order("created_at"),
-    supabase.from("daybook_habit_logs").select("habit_id,day").gte("day", week[0]).lte("day", week[6]),
+  const [taskRows, habitRows, logRows] = await Promise.all([
+    read(supabase.from("daybook_tasks").select(TASK_COLUMNS).in("goal_id", ids).order("day", { ascending: false }).limit(400)),
+    read(supabase.from("daybook_habits").select(HABIT_COLUMNS).in("goal_id", ids).is("archived_at", null).order("created_at")),
+    read(supabase.from("daybook_habit_logs").select("habit_id,day").gte("day", week[0]).lte("day", week[6])),
   ]);
   const tasks = (taskRows ?? []) as Task[];
   const habits = (habitRows ?? []) as Habit[];

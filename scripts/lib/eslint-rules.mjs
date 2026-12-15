@@ -125,6 +125,27 @@ const formPostFallback = {
   },
 };
 
+const pageReadsThroughHelper = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      read: "A failed query has `data: null`, so taking `data` here shows an empty screen as if nothing was written. Use `await read(query)` from `@/lib/read`, which throws.",
+    },
+  },
+  create(context) {
+    const isData = (key) => key.type === "Identifier" && key.name === "data";
+    return {
+      MemberExpression(node) {
+        if (!node.computed && isData(node.property)) context.report({ node, messageId: "read" });
+      },
+      "ObjectPattern > Property"(node) {
+        if (!node.computed && isData(node.key)) context.report({ node, messageId: "read" });
+      },
+    };
+  },
+};
+
 export const localRules = {
   rules: {
     "disable-needs-reason": disableNeedsReason,
@@ -132,5 +153,6 @@ export const localRules = {
     "tailwind-literal": tailwindLiteral,
     "form-through-use-submit": formThroughUseSubmit,
     "form-post-fallback": formPostFallback,
+    "page-reads-through-helper": pageReadsThroughHelper,
   },
 };

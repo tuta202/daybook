@@ -57,3 +57,15 @@ tester.run("form-post-fallback", rule("form-post-fallback"), {
   valid: ['const a = <form method="post" onSubmit={submit} />;', "const a = <form action={save} />;", "const a = <form onSubmit={submit} action={save} />;"],
   invalid: [{ code: "const a = <form onSubmit={submit} className=\"x\" />;", errors: [{ messageId: "post" }] }],
 });
+
+tester.run("page-reads-through-helper", rule("page-reads-through-helper"), {
+  valid: [
+    "async function P() { const goals = await read(supabase.from('daybook_goals').select('id')); return <View data={{ goals }} />; }",
+    "async function P() { const [a, b] = await Promise.all([read(q), read(r)]); }",
+  ],
+  invalid: [
+    { code: "async function P() { const { data } = await supabase.from('daybook_goals').select('id'); }", errors: [{ messageId: "read" }] },
+    { code: "async function P() { const [{ data: goals }] = await Promise.all([q]); }", errors: [{ messageId: "read" }] },
+    { code: "async function P() { const res = await q; return res.data ?? []; }", errors: [{ messageId: "read" }] },
+  ],
+});

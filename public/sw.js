@@ -16,8 +16,11 @@ self.addEventListener("activate", (event) => {
 
 // Saves a screen, and the scripts and styles it names: without them a saved page opens as an empty shell when there is no network.
 async function keepScreen(path, forPages, forReading) {
-  await (await caches.open(PAGES)).put(path, forPages);
   const html = await forReading.text();
+  // A screen whose data could not be read still answers 200 (it is streamed): React marks the failed part with a $RX call.
+  // Keeping it would replace the last good copy with the error page.
+  if (html.includes('$RX("')) return;
+  await (await caches.open(PAGES)).put(path, forPages);
   const assets = [...new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) || [])];
   const files = await caches.open(VERSION);
   await Promise.all(

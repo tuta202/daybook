@@ -8,6 +8,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { SubmitButton } from "@/components/submit-button";
 import { Card, HorizonChip, LinkButton, PageTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { read } from "@/lib/read";
 import { CHILD_HORIZON, goalWhen } from "@/lib/goals";
 import { today } from "@/lib/tz";
 import { GOAL_COLUMNS, type Goal } from "@/lib/types";
@@ -18,9 +19,9 @@ export default async function GoalPage({ params }: PageProps<"/goals/[id]/edit">
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const { supabase } = await requireUser();
-  const [{ data: goal }, { data: all }, { day }] = await Promise.all([
-    supabase.from("daybook_goals").select(GOAL_COLUMNS).eq("id", id).maybeSingle(),
-    supabase.from("daybook_goals").select(GOAL_COLUMNS).eq("status", "active"),
+  const [goal, all, { day }] = await Promise.all([
+    read(supabase.from("daybook_goals").select(GOAL_COLUMNS).eq("id", id).maybeSingle()),
+    read(supabase.from("daybook_goals").select(GOAL_COLUMNS).eq("status", "active")),
     today(),
   ]);
   if (!goal) notFound();
